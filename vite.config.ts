@@ -5,7 +5,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    envPrefix: ['VITE_', 'DISABLE_'],
+    envPrefix: ['VITE_', 'DISABLE_', 'HIDE_', 'ENABLE_'],
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

@@ -5,7 +5,8 @@ coverage/
 .env*
 !.env.example
 dist/
-
+PLACIFY-FULL-BACKUP/
+backups/
 
 dataset_exports/
 export_job_matching_dataset.js

@@ -3,8 +3,15 @@ import { motion } from 'motion/react';
 import { 
   X, Calendar, Clock, User as UserIcon, Building, Briefcase, 
   Globe, Mail, Phone, ExternalLink, Link as LinkIcon, Edit3, Save, 
-  CheckCircle2, AlertCircle, RefreshCw, FileText, Sparkles, ArrowLeft
+  CheckCircle2, AlertCircle, RefreshCw, FileText, Sparkles, ArrowLeft, Video
 } from 'lucide-react';
+import { 
+  isInterviewStaffIdentitiesHidden, 
+  isInterviewContactDetailsHidden, 
+  isInterviewProxyTerminologyHidden, 
+  isSimplifiedInterviewDetailsEnabled, 
+  formatSanitizedInterviewStatus 
+} from '../lib/featureFlags';
 import { InterviewSupportRequest, InterviewRound, Candidate, User, InterviewFeedback, ProxyAvailability } from '../types';
 import { db } from '../firebase';
 import { doc, updateDoc } from 'firebase/firestore';
@@ -114,7 +121,7 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                 request.overall_status === 'live' ? "bg-accent-red/10 text-accent-red border-accent-red/20 animate-pulse" :
                 "bg-accent-blue/10 text-accent-blue border-accent-blue/20"
               )}>
-                {request.overall_status.replace('_', ' ')}
+                {formatSanitizedInterviewStatus(request.overall_status)}
               </span>
               <h2 className="text-lg sm:text-2xl font-black text-text-primary tracking-tight mt-1 sm:mt-2 truncate">
                 {isEditing ? 'Edit Interview Details' : `${candidate?.full_name || 'Candidate'}'s Application`}
@@ -313,7 +320,7 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                             <div>
                               <p className="text-sm font-black text-text-primary capitalize">{round.round_label}</p>
                               <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest">
-                                Status: {round.status}
+                                Status: {formatSanitizedInterviewStatus(round.status)}
                               </span>
                             </div>
                           </div>
@@ -341,19 +348,38 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                                 durationMinutes={round.duration_minutes}
                               />
                             </div>
-                            <p className="flex items-center gap-2 font-medium">
-                              <UserIcon className="w-4 h-4 text-accent-blue shrink-0" />
-                              <span className="font-bold text-text-primary">Assigned Proxy:</span>
-                              {proxyUser?.display_name || 'No proxy assigned'}
-                              {canReassignProxy && round.status !== 'completed' && round.status !== 'cancelled' && (
-                                <button
-                                  onClick={() => setReassignConfig({ round })}
-                                  className="ml-3 px-3 py-1 bg-accent-amber/10 hover:bg-accent-amber/20 border border-accent-amber/30 rounded-lg text-[9px] font-black text-accent-amber uppercase tracking-wider transition-all"
+                            {!isInterviewStaffIdentitiesHidden() ? (
+                              <p className="flex items-center gap-2 font-medium">
+                                <UserIcon className="w-4 h-4 text-accent-blue shrink-0" />
+                                <span className="font-bold text-text-primary">Assigned Proxy:</span>
+                                {proxyUser?.display_name || 'No proxy assigned'}
+                                {canReassignProxy && round.status !== 'completed' && round.status !== 'cancelled' && (
+                                  <button
+                                    onClick={() => setReassignConfig({ round })}
+                                    className="ml-3 px-3 py-1 bg-accent-amber/10 hover:bg-accent-amber/20 border border-accent-amber/30 rounded-lg text-[9px] font-black text-accent-amber uppercase tracking-wider transition-all"
+                                  >
+                                    Reassign Proxy
+                                  </button>
+                                )}
+                              </p>
+                            ) : (
+                              (round.meeting_link || request.meeting_link) ? (
+                                <a
+                                  href={round.meeting_link || request.meeting_link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 text-xs font-bold text-accent-blue hover:underline"
                                 >
-                                  Reassign Proxy
-                                </button>
-                              )}
-                            </p>
+                                  <Video className="w-4 h-4" />
+                                  <span>Meeting Link</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              ) : (
+                                <p className="text-xs text-text-muted font-bold">
+                                  Status: {formatSanitizedInterviewStatus(round.status)}
+                                </p>
+                              )
+                            )}
                           </div>
 
                           <div className="space-y-1">
@@ -405,14 +431,18 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                   </div>
 
                   <div className="space-y-2.5 text-xs text-text-secondary pt-2 border-t border-border-primary/50">
-                    <p className="flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-text-muted" />
-                      <span className="truncate">{candidate?.email || 'N/A'}</span>
-                    </p>
-                    <p className="flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-text-muted" />
-                      <span>{candidate?.phone || 'N/A'}</span>
-                    </p>
+                    {!isInterviewContactDetailsHidden() && (
+                      <>
+                        <p className="flex items-center gap-2">
+                          <Mail className="w-4 h-4 text-text-muted" />
+                          <span className="truncate">{candidate?.email || 'N/A'}</span>
+                        </p>
+                        <p className="flex items-center gap-2">
+                          <Phone className="w-4 h-4 text-text-muted" />
+                          <span>{candidate?.phone || 'N/A'}</span>
+                        </p>
+                      </>
+                    )}
                     {candidate?.linkedin_url && (
                       <p className="pt-2">
                         <a 
@@ -459,7 +489,7 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                                   View Substituted Resume <ExternalLink className="w-3 h-3" />
                                 </button>
                                 <p className="text-[9px] text-amber-300/80 leading-relaxed font-medium">
-                                  * This interview uses a custom-assigned resume. Master profile resume is hidden.
+                                  {isInterviewProxyTerminologyHidden() ? '* This interview uses a custom-assigned resume.' : '* This interview uses a custom-assigned resume. Master profile resume is hidden.'}
                                 </p>
                               </div>
                             </div>
@@ -499,7 +529,7 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                                   Other Resume Active
                                 </span>
                                 <span className="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-amber-500 text-black">
-                                  Shown to Proxy
+                                  {isInterviewProxyTerminologyHidden() ? 'ACTIVE' : 'Shown to Proxy'}
                                 </span>
                               </div>
                               <p className="text-[11px] font-bold text-text-primary truncate" title={resumeInfo.otherResumeFilename}>
@@ -529,7 +559,9 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                               <div className="p-3 bg-bg-secondary/60 border border-border-primary rounded-2xl space-y-1.5">
                                 <div className="flex items-center justify-between">
                                   <span className="text-[9px] font-bold text-text-muted uppercase tracking-wider">Candidate Master Resume</span>
-                                  <span className="text-[8px] text-text-muted italic">(Hidden from proxy)</span>
+                                  {!isInterviewProxyTerminologyHidden() && (
+                                    <span className="text-[8px] text-text-muted italic">(Hidden from proxy)</span>
+                                  )}
                                 </div>
                                 <p className="text-[10px] text-text-secondary truncate">
                                   {resumeInfo.masterResumeFilename} {resumeInfo.masterResumeVersion ? `(v${resumeInfo.masterResumeVersion})` : ''}
@@ -580,31 +612,33 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
               </div>
 
               {/* Support Staff */}
-              <div className="p-6 bg-bg-tertiary border border-border-primary rounded-3xl space-y-4">
-                <span className="text-[9px] font-black text-accent-purple uppercase tracking-[0.2em] block mb-2">Support Liaison</span>
-                
-                <div className="space-y-4">
-                  <div>
-                    <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider block font-black text-accent-purple">Recruiter Owner</span>
-                    <div className="flex items-center gap-2 mt-1.5">
-                      <div className="w-6 h-6 rounded-full bg-accent-purple/10 text-accent-purple text-[10px] font-extrabold flex items-center justify-center">
-                        R
+              {!isInterviewStaffIdentitiesHidden() && (
+                <div className="p-6 bg-bg-tertiary border border-border-primary rounded-3xl space-y-4">
+                  <span className="text-[9px] font-black text-accent-purple uppercase tracking-[0.2em] block mb-2">Support Liaison</span>
+                  
+                  <div className="space-y-4">
+                    <div>
+                      <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider block font-black text-accent-purple">Recruiter Owner</span>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <div className="w-6 h-6 rounded-full bg-accent-purple/10 text-accent-purple text-[10px] font-extrabold flex items-center justify-center">
+                          R
+                        </div>
+                        <span className="text-xs font-black text-text-primary">{recruiter?.display_name || 'System Auto'}</span>
                       </div>
-                      <span className="text-xs font-black text-text-primary">{recruiter?.display_name || 'System Auto'}</span>
                     </div>
-                  </div>
 
-                  <div>
-                    <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider block font-black text-accent-amber">Customer Service</span>
-                    <div className="flex items-center gap-2 mt-1.5">
-                      <div className="w-6 h-6 rounded-full bg-accent-amber/10 text-accent-amber text-[10px] font-extrabold flex items-center justify-center">
-                        CS
+                    <div>
+                      <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider block font-black text-accent-amber">Customer Service</span>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <div className="w-6 h-6 rounded-full bg-accent-amber/10 text-accent-amber text-[10px] font-extrabold flex items-center justify-center">
+                          CS
+                        </div>
+                        <span className="text-xs font-black text-text-primary">{cs?.display_name || 'Support Queue'}</span>
                       </div>
-                      <span className="text-xs font-black text-text-primary">{cs?.display_name || 'Support Queue'}</span>
                     </div>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </div>

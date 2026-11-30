@@ -7,6 +7,7 @@ import { uploadFile } from '../services/fileService';
 import { addResumeSubstitutionRequest, updateInterviewSupportRequest, addInterviewNotification, logInterviewActivity, now } from '../services/storage';
 import { getInterviewResumeInfo } from '../services/interviewService';
 import { InterviewSupportRequest, Candidate } from '../types';
+import { isInterviewProxyTerminologyHidden } from '../lib/featureFlags';
 
 interface ResumeSubstitutionModalProps {
   isOpen: boolean;
@@ -146,7 +147,7 @@ export const ResumeSubstitutionModal: React.FC<ResumeSubstitutionModalProps> = (
             className="px-6 py-2 bg-accent-blue text-white font-bold rounded-xl hover:bg-accent-blue/90 disabled:opacity-50 transition-all shadow-lg shadow-accent-blue/20 flex items-center gap-2"
           >
             {isUploading && <Loader2 className="w-4 h-4 animate-spin" />}
-            {substitutionType === 'revert_master' ? 'Revert to Master Resume' : 'Save & Show to Proxy'}
+            {substitutionType === 'revert_master' ? 'Revert to Master Resume' : (isInterviewProxyTerminologyHidden() ? 'Save & Set for Interview' : 'Save & Show to Proxy')}
           </button>
         </div>
       }
@@ -177,7 +178,7 @@ export const ResumeSubstitutionModal: React.FC<ResumeSubstitutionModalProps> = (
                 ? 'bg-amber-500 text-black' 
                 : 'bg-bg-secondary text-text-muted border border-border-primary'
             }`}>
-              {resumeInfo.hasOtherResume ? 'Highlighted for Proxy' : 'Default Profile'}
+              {resumeInfo.hasOtherResume ? (isInterviewProxyTerminologyHidden() ? 'Active for Interview' : 'Highlighted for Proxy') : 'Default Profile'}
             </span>
           </div>
           <p className="text-xs font-bold text-text-primary truncate">
@@ -188,8 +189,12 @@ export const ResumeSubstitutionModal: React.FC<ResumeSubstitutionModalProps> = (
           </p>
           <p className="text-[10px] text-text-muted mt-1">
             {resumeInfo.hasOtherResume 
-              ? 'Proxies will only see this other resume; the master profile resume is currently hidden from them.' 
-              : 'Proxies will see the latest version of the candidate profile resume.'}
+              ? (isInterviewProxyTerminologyHidden()
+                  ? 'The interview will use this designated other resume instead of the profile resume.'
+                  : 'Proxies will only see this other resume; the master profile resume is currently hidden from them.') 
+              : (isInterviewProxyTerminologyHidden()
+                  ? 'The interview will use the latest version of the candidate profile resume.'
+                  : 'Proxies will see the latest version of the candidate profile resume.')}
           </p>
         </div>
 
@@ -213,7 +218,9 @@ export const ResumeSubstitutionModal: React.FC<ResumeSubstitutionModalProps> = (
                 {resumeInfo.hasOtherResume ? 'Upload a different other resume' : 'Upload other resume for this interview'}
               </span>
               <span className="text-xs text-text-muted block mt-0.5">
-                Highlights this resume for the interview and shows only this resume to the proxy (hides master resume).
+                {isInterviewProxyTerminologyHidden()
+                  ? 'Designates this resume specifically for this interview.'
+                  : 'Highlights this resume for the interview and shows only this resume to the proxy (hides master resume).'}
               </span>
             </div>
           </label>

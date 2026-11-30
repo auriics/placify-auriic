@@ -1,4 +1,4 @@
-import { isOfferStageDisabled, isCompletedStageDisabled } from '../lib/featureFlags';
+import { isOfferStageDisabled, isCompletedStageDisabled, isInterviewStaffIdentitiesHidden } from '../lib/featureFlags';
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Trophy, Award, PartyPopper, ChevronLeft, ChevronRight, Volume2, VolumeX, Flame, X } from 'lucide-react';
@@ -383,9 +383,11 @@ export const CelebrationBanner: React.FC<CelebrationBannerProps> = ({
               <span className="flex items-center gap-1 bg-bg-tertiary/60 p-0.5 px-2 rounded-md border border-border-primary/30">
                 Sales: <b className="text-text-primary font-black">{salesPerson}</b>
               </span>
-              <span className="flex items-center gap-1 bg-bg-tertiary/60 p-0.5 px-2 rounded-md border border-border-primary/30">
-                Proxy: <b className="text-text-primary font-black">{proxyPerson}</b>
-              </span>
+              {!isInterviewStaffIdentitiesHidden() && (
+                <span className="flex items-center gap-1 bg-bg-tertiary/60 p-0.5 px-2 rounded-md border border-border-primary/30">
+                  Proxy: <b className="text-text-primary font-black">{proxyPerson}</b>
+                </span>
+              )}
             </div>
           </div>
         </div>

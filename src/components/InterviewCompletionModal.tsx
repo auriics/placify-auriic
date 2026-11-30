@@ -25,6 +25,7 @@ import {
   generateId, 
   now 
 } from '../services/storage';
+import { isInterviewProxySupportDisabled, isInterviewStaffIdentitiesHidden } from '../lib/featureFlags';
 
 interface InterviewCompletionModalProps {
   isOpen: boolean;
@@ -128,9 +129,11 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
     e.preventDefault();
 
     // Validations
-    if (!proxyPersonName.trim()) {
-      showToast('Please specify the Proxy Person name', 'error');
-      return;
+    if (!isInterviewProxySupportDisabled() && !isInterviewStaffIdentitiesHidden()) {
+      if (!proxyPersonName.trim()) {
+        showToast('Please specify the Proxy Person name', 'error');
+        return;
+      }
     }
     if (!companyName.trim()) {
       showToast('Please provide the hiring Company Name', 'error');
@@ -164,7 +167,7 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
         submitted_by: user?.id || 'unknown',
         submitted_by_name: user?.display_name || user?.username || 'Team Member',
         proxy_user_id: selectedProxyId && selectedProxyId !== 'custom' && selectedProxyId !== 'none' ? selectedProxyId : null,
-        proxy_person_name: proxyPersonName.trim(),
+        proxy_person_name: proxyPersonName.trim() || 'Internal Review',
         proxy_attended: proxyAttended,
         proxy_support_notes: proxySupportNotes.trim() || '',
         interview_details: {
@@ -204,7 +207,7 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
       await logActivity(
         candidate.id,
         'Interview Completion Submitted',
-        `Submitted interview completion form for ${companyName} (${jobTitle}). Sent to Compliance Head for approval. Proxy: ${proxyPersonName}.`,
+        `Submitted interview completion form for ${companyName} (${jobTitle}). Sent to Compliance Head for approval.${!isInterviewStaffIdentitiesHidden() ? ` Proxy: ${proxyPersonName || 'N/A'}.` : ''}`,
         user?.id || null
       );
 
@@ -311,103 +314,105 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
           </div>
 
           {/* Section 1: Proxy Person Details */}
-          <div className="p-5 bg-bg-tertiary/40 border border-border-primary rounded-2xl space-y-4">
-            <div className="flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-accent-purple" />
-              <h3 className="text-xs font-bold text-text-primary uppercase tracking-wider">
-                1. Proxy Person Information
-              </h3>
-            </div>
+          {!isInterviewProxySupportDisabled() && !isInterviewStaffIdentitiesHidden() && (
+            <div className="p-5 bg-bg-tertiary/40 border border-border-primary rounded-2xl space-y-4">
+              <div className="flex items-center gap-2">
+                <UserCheck className="w-4 h-4 text-accent-purple" />
+                <h3 className="text-xs font-bold text-text-primary uppercase tracking-wider">
+                  1. Proxy Person Information
+                </h3>
+              </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-bold text-text-muted uppercase block mb-1">
-                  Select Proxy Person <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={selectedProxyId}
-                  onChange={handleProxySelect}
-                  className="w-full p-2.5 text-xs bg-bg-secondary rounded-xl border border-border-primary text-text-primary focus:outline-none focus:border-accent-blue"
-                >
-                  <option value="">-- Choose from Team --</option>
-                  {proxyUsers.length > 0 && (
-                    <optgroup label="Dedicated Proxy Team">
-                      {proxyUsers.map(u => (
-                        <option key={u.id} value={u.id}>{u.display_name} ({u.username})</option>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-bold text-text-muted uppercase block mb-1">
+                    Select Proxy Person <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={selectedProxyId}
+                    onChange={handleProxySelect}
+                    className="w-full p-2.5 text-xs bg-bg-secondary rounded-xl border border-border-primary text-text-primary focus:outline-none focus:border-accent-blue"
+                  >
+                    <option value="">-- Choose from Team --</option>
+                    {proxyUsers.length > 0 && (
+                      <optgroup label="Dedicated Proxy Team">
+                        {proxyUsers.map(u => (
+                          <option key={u.id} value={u.id}>{u.display_name} ({u.username})</option>
+                        ))}
+                      </optgroup>
+                    )}
+                    <optgroup label="All Team Members">
+                      {teamUsers.filter(u => u.role !== 'jpc_proxy').map(u => (
+                        <option key={u.id} value={u.id}>{u.display_name} - {u.role}</option>
                       ))}
                     </optgroup>
-                  )}
-                  <optgroup label="All Team Members">
-                    {teamUsers.filter(u => u.role !== 'jpc_proxy').map(u => (
-                      <option key={u.id} value={u.id}>{u.display_name} - {u.role}</option>
+                    <option value="custom">Other / External Proxy (Enter Name)</option>
+                    <option value="none">No Proxy (Candidate Self Attended)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-text-muted uppercase block mb-1">
+                    Proxy Person's Name <span className="text-rose-500">*</span>
+                  </label>
+                  <input 
+                    type="text"
+                    placeholder="Full name of proxy support person"
+                    value={proxyPersonName}
+                    onChange={e => setProxyPersonName(e.target.value)}
+                    required
+                    className="w-full p-2.5 text-xs bg-bg-secondary rounded-xl border border-border-primary text-text-primary focus:outline-none focus:border-accent-blue"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-text-muted uppercase block mb-1">
+                    Proxy Attendance Status
+                  </label>
+                  <div className="flex gap-2">
+                    {[
+                      { val: 'yes', label: 'Attended' },
+                      { val: 'no', label: 'Not Attended' },
+                      { val: 'n/a', label: 'Not Applicable' }
+                    ].map(opt => (
+                      <button
+                        key={opt.val}
+                        type="button"
+                        onClick={() => setProxyAttended(opt.val as any)}
+                        className={`flex-1 py-2 text-xs font-bold rounded-xl border transition-all ${
+                          proxyAttended === opt.val 
+                            ? 'bg-accent-blue text-white border-accent-blue shadow-sm' 
+                            : 'bg-bg-secondary text-text-secondary border-border-primary hover:bg-bg-tertiary'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
                     ))}
-                  </optgroup>
-                  <option value="custom">Other / External Proxy (Enter Name)</option>
-                  <option value="none">No Proxy (Candidate Self Attended)</option>
-                </select>
-              </div>
+                  </div>
+                </div>
 
-              <div>
-                <label className="text-xs font-bold text-text-muted uppercase block mb-1">
-                  Proxy Person's Name <span className="text-rose-500">*</span>
-                </label>
-                <input 
-                  type="text"
-                  placeholder="Full name of proxy support person"
-                  value={proxyPersonName}
-                  onChange={e => setProxyPersonName(e.target.value)}
-                  required
-                  className="w-full p-2.5 text-xs bg-bg-secondary rounded-xl border border-border-primary text-text-primary focus:outline-none focus:border-accent-blue"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-text-muted uppercase block mb-1">
-                  Proxy Attendance Status
-                </label>
-                <div className="flex gap-2">
-                  {[
-                    { val: 'yes', label: 'Attended' },
-                    { val: 'no', label: 'Not Attended' },
-                    { val: 'n/a', label: 'Not Applicable' }
-                  ].map(opt => (
-                    <button
-                      key={opt.val}
-                      type="button"
-                      onClick={() => setProxyAttended(opt.val as any)}
-                      className={`flex-1 py-2 text-xs font-bold rounded-xl border transition-all ${
-                        proxyAttended === opt.val 
-                          ? 'bg-accent-blue text-white border-accent-blue shadow-sm' 
-                          : 'bg-bg-secondary text-text-secondary border-border-primary hover:bg-bg-tertiary'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                <div>
+                  <label className="text-xs font-bold text-text-muted uppercase block mb-1">
+                    Proxy Support Remarks
+                  </label>
+                  <input 
+                    type="text"
+                    placeholder="Notes on proxy setup, audio/video, coaching, etc."
+                    value={proxySupportNotes}
+                    onChange={e => setProxySupportNotes(e.target.value)}
+                    className="w-full p-2.5 text-xs bg-bg-secondary rounded-xl border border-border-primary text-text-primary focus:outline-none focus:border-accent-blue"
+                  />
                 </div>
               </div>
-
-              <div>
-                <label className="text-xs font-bold text-text-muted uppercase block mb-1">
-                  Proxy Support Remarks
-                </label>
-                <input 
-                  type="text"
-                  placeholder="Notes on proxy setup, audio/video, coaching, etc."
-                  value={proxySupportNotes}
-                  onChange={e => setProxySupportNotes(e.target.value)}
-                  className="w-full p-2.5 text-xs bg-bg-secondary rounded-xl border border-border-primary text-text-primary focus:outline-none focus:border-accent-blue"
-                />
-              </div>
             </div>
-          </div>
+          )}
 
-          {/* Section 2: Interview Details */}
+          {/* Section: Interview Details */}
           <div className="p-5 bg-bg-tertiary/40 border border-border-primary rounded-2xl space-y-4">
             <div className="flex items-center gap-2">
               <Building className="w-4 h-4 text-accent-blue" />
               <h3 className="text-xs font-bold text-text-primary uppercase tracking-wider">
-                2. Interview & Offer Details
+                {!isInterviewProxySupportDisabled() ? '2. Interview & Offer Details' : 'Interview & Offer Details'}
               </h3>
             </div>
 

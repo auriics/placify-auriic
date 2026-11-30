@@ -7,6 +7,13 @@
  * - DISABLE_PAYMENTS_REVENUE: boolean (true/false)
  * - DISABLE_PIPELINE_APP_TRACKING / DISABLE_APP_TRACKING_STAGE: boolean (true/false)
  * - DISABLE_AURRUM_CAREERS_FOR_RAJ: boolean (true/false)
+ * - DISABLE_INTERVIEW_PROXY_SUPPORT: boolean (true/false)
+ * - DISABLE_PROXY_CENTRAL_AURIIC: boolean (true/false)
+ * - DISABLE_PROXY_CENTRAL_AURRUM_CAREERS: boolean (true/false)
+ * - HIDE_INTERVIEW_PROXY_TERMINOLOGY: boolean (true/false)
+ * - HIDE_INTERVIEW_SUPPORT_STAFF_IDENTITIES: boolean (true/false)
+ * - HIDE_INTERVIEW_SUPPORT_CONTACT_DETAILS: boolean (true/false)
+ * - ENABLE_SIMPLIFIED_INTERVIEW_DETAILS: boolean (true/false)
  * 
  * Works seamlessly across both Vite client-side (import.meta.env)
  * and Node.js server environments (process.env).
@@ -109,3 +116,65 @@ export const isStageDisabled = (stageKey: string): boolean => {
   if (stageKey === 'application_tracking' && isAppTrackingStageDisabled()) return true;
   return false;
 };
+
+/**
+ * Master switch: Checks whether Interview Proxy Support is disabled via .env
+ */
+export const isInterviewProxySupportDisabled = (): boolean => {
+  return parseBool(getEnvVar('DISABLE_INTERVIEW_PROXY_SUPPORT'));
+};
+
+/**
+ * Checks whether Proxy Central in Auriic CRM is disabled via .env
+ */
+export const isProxyCentralAuriicDisabled = (): boolean => {
+  return isInterviewProxySupportDisabled() || parseBool(getEnvVar('DISABLE_PROXY_CENTRAL_AURIIC'));
+};
+
+/**
+ * Checks whether Proxy Central in Aurrum Careers is disabled via .env
+ */
+export const isProxyCentralAurrumDisabled = (): boolean => {
+  return isInterviewProxySupportDisabled() || parseBool(getEnvVar('DISABLE_PROXY_CENTRAL_AURRUM_CAREERS'));
+};
+
+/**
+ * Checks whether proxy-related terminology should be hidden/sanitized throughout the CRM interface
+ */
+export const isInterviewProxyTerminologyHidden = (): boolean => {
+  return isInterviewProxySupportDisabled() || parseBool(getEnvVar('HIDE_INTERVIEW_PROXY_TERMINOLOGY'));
+};
+
+/**
+ * Checks whether recruiter, proxy, and internal staff identities should be hidden from interview views
+ */
+export const isInterviewStaffIdentitiesHidden = (): boolean => {
+  return isInterviewProxySupportDisabled() || parseBool(getEnvVar('HIDE_INTERVIEW_SUPPORT_STAFF_IDENTITIES'));
+};
+
+/**
+ * Checks whether candidate and staff contact details should be hidden from interview views
+ */
+export const isInterviewContactDetailsHidden = (): boolean => {
+  return isInterviewProxySupportDisabled() || parseBool(getEnvVar('HIDE_INTERVIEW_SUPPORT_CONTACT_DETAILS'));
+};
+
+/**
+ * Checks whether the simplified candidate interview details view is enabled
+ */
+export const isSimplifiedInterviewDetailsEnabled = (): boolean => {
+  return isInterviewProxySupportDisabled() || parseBool(getEnvVar('ENABLE_SIMPLIFIED_INTERVIEW_DETAILS'));
+};
+
+/**
+ * Sanitizes status labels when proxy terminology is hidden
+ */
+export const formatSanitizedInterviewStatus = (status?: string | null): string => {
+  if (!status) return 'Pending';
+  if (isInterviewProxyTerminologyHidden()) {
+    if (status === 'proxy_assigned') return 'Scheduled';
+    if (status === 'candidate_slot_selected') return 'Slot Selected';
+  }
+  return status.replace(/_/g, ' ');
+};
+

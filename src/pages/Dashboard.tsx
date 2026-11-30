@@ -3,7 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { subscribeToCollection, subscribeToQuery, markNotificationAsRead, markAllNotificationsAsRead } from '../services/storage';
 import { STAGES } from '../constants';
-import { isCompletedStageDisabled, isOfferStageDisabled, isPaymentsRevenueDisabled, isStageDisabled, isAurrumRestrictedForUser } from '../lib/featureFlags';
+import { isCompletedStageDisabled, isOfferStageDisabled, isPaymentsRevenueDisabled, isStageDisabled, isAurrumRestrictedForUser, isInterviewStaffIdentitiesHidden } from '../lib/featureFlags';
 import { TimeZoneClocks } from '../components/TimeZoneClocks';
 import { 
   Users, CheckCircle2, Clock, UserX, ArrowRight, LayoutGrid, Phone, Calendar, 
@@ -1007,13 +1007,15 @@ export const Dashboard: React.FC = () => {
                         <span className="text-[10px] text-text-muted uppercase font-bold tracking-wider block">Offered Package</span>
                         <span className="font-bold text-accent-green truncate block">{req.interview_details?.offered_package || 'N/A'}</span>
                       </div>
-                      <div>
-                        <span className="text-[10px] text-text-muted uppercase font-bold tracking-wider block">Proxy Support</span>
-                        <span className="font-semibold text-text-primary truncate block">
-                          {req.proxy_person_name || 'None'}
-                        </span>
-                        <span className="text-text-muted text-[10px]">Attended: {String(req.proxy_attended || 'N/A').toUpperCase()}</span>
-                      </div>
+                      {!isInterviewStaffIdentitiesHidden() && (
+                        <div>
+                          <span className="text-[10px] text-text-muted uppercase font-bold tracking-wider block">Proxy Support</span>
+                          <span className="font-semibold text-text-primary truncate block">
+                            {req.proxy_person_name || 'None'}
+                          </span>
+                          <span className="text-text-muted text-[10px]">Attended: {String(req.proxy_attended || 'N/A').toUpperCase()}</span>
+                        </div>
+                      )}
                     </div>
 
                     {req.feedback_and_remarks && (
@@ -1440,7 +1442,7 @@ export const Dashboard: React.FC = () => {
                             </span>
                           </div>
                           <p className="text-xs text-text-muted truncate mt-0.5">
-                            {req.interview_details?.company_name || 'Interview'} • {req.interview_details?.job_title || 'Role'} • {req.proxy_person_name ? `Proxy: ${req.proxy_person_name}` : 'No proxy'}
+                            {req.interview_details?.company_name || 'Interview'} • {req.interview_details?.job_title || 'Role'}{!isInterviewStaffIdentitiesHidden() ? ` • ${req.proxy_person_name ? `Proxy: ${req.proxy_person_name}` : 'No proxy'}` : ''}
                           </p>
                         </div>
                         <ChevronRight className="w-4 h-4 text-text-muted shrink-0 group-hover:text-accent-blue transition-colors" />

@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { shouldHideProxyLeaveFromRole, getActiveOrFutureProxyLeaves, isProxyUser } from '../services/interviewService';
 import { isDateOfficeClosedSync, subscribeToOfficeClosures } from '../services/holidayService';
 import { cn, getEasternDate } from '../lib/utils';
+import { isInterviewProxySupportDisabled, isInterviewProxyTerminologyHidden } from '../lib/featureFlags';
 
 interface ProxyLeaveBannerProps {
   team: User[];
@@ -64,8 +65,10 @@ export const ProxyLeaveBanner: React.FC<ProxyLeaveBannerProps> = ({
     [relevantTeam]
   );
 
-  // If no office closure and no active leaves, do not display anything
-  if (!showOfficeClosures && activeLeaves.length === 0) {
+  const hideProxyLeaves = isInterviewProxySupportDisabled() || isInterviewProxyTerminologyHidden();
+
+  // If no office closure and no active leaves (or proxy leaves are hidden), do not display anything
+  if (!showOfficeClosures && (hideProxyLeaves || activeLeaves.length === 0)) {
     return null;
   }
 
@@ -116,7 +119,7 @@ export const ProxyLeaveBanner: React.FC<ProxyLeaveBannerProps> = ({
       )}
 
       {/* 2. Team / Proxy Leave Notice Banner */}
-      {activeLeaves.length > 0 && (
+      {!hideProxyLeaves && activeLeaves.length > 0 && (
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}

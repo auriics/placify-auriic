@@ -31,6 +31,15 @@ import {
   isAurrumRole,
 } from '../../types';
 import {
+  isProxyCentralAurrumDisabled,
+  isInterviewProxySupportDisabled,
+  isInterviewProxyTerminologyHidden,
+  isInterviewStaffIdentitiesHidden,
+  isInterviewContactDetailsHidden,
+  isSimplifiedInterviewDetailsEnabled,
+  formatSanitizedInterviewStatus
+} from '../../lib/featureFlags';
+import {
   Calendar,
   Search,
   Clock,
@@ -296,6 +305,12 @@ export const AurrumInterviewSupport: React.FC = () => {
       setScheduleProxyId('');
     }
   }, [proxyUsers, scheduleProxyId, user]);
+
+  useEffect(() => {
+    if (isProxyCentralAurrumDisabled() && (activeTab === 'proxy_schedule' || activeTab === 'proxy_team')) {
+      setActiveTab('today');
+    }
+  }, [activeTab]);
 
   const filteredRequests = useMemo(() => {
     const searchLower = debouncedSearch.toLowerCase().trim();
@@ -627,8 +642,8 @@ export const AurrumInterviewSupport: React.FC = () => {
     <div className="space-y-6 pb-20">
       <AurrumFlowHeader
         activeStep="interviews"
-        title="Aurrum Interview Support"
-        subtitle="Dedicated Interview Support bookings, live & upcoming interview coordination, and Proxy scheduling."
+        title={isInterviewProxyTerminologyHidden() ? "Aurrum Candidate Interviews" : "Aurrum Interview Support"}
+        subtitle={isInterviewProxyTerminologyHidden() ? "Dedicated candidate interview bookings and scheduling." : "Dedicated Interview Support bookings, live & upcoming interview coordination, and Proxy scheduling."}
         actions={
           canManageInterviews ? (
             <button
@@ -649,7 +664,10 @@ export const AurrumInterviewSupport: React.FC = () => {
       <ProxyLeaveBanner team={proxyUsers} brand="aurrum" contextTitle="Aurrum Interview Support Notice" />
 
       {/* KPI Summary Grid (Strictly Interview Support & Proxy Metrics) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4">
+      <div className={cn(
+        "grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4",
+        isInterviewProxyTerminologyHidden() ? "md:grid-cols-4" : "md:grid-cols-5"
+      )}>
         {[
           {
             label: "Today's Interviews",
@@ -679,13 +697,13 @@ export const AurrumInterviewSupport: React.FC = () => {
             color: 'text-accent-red',
             bg: 'bg-accent-red/10',
           },
-          {
+          ...(!isInterviewProxyTerminologyHidden() ? [{
             label: 'Active Proxies',
             value: stats.activeProxies,
             icon: ShieldCheck,
             color: 'text-accent-purple',
             bg: 'bg-accent-purple/10',
-          },
+          }] : []),
         ].map((stat, i) => (
           <motion.div
             key={stat.label}
@@ -720,14 +738,16 @@ export const AurrumInterviewSupport: React.FC = () => {
               <Link2 className="w-3.5 h-3.5" />
             </span>
             <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">
-              Direct Interview Support Booking Link
+              {isInterviewProxyTerminologyHidden() ? "Direct Candidate Interview Booking Link" : "Direct Interview Support Booking Link"}
             </span>
           </div>
           <h2 className="text-base sm:text-lg font-black text-text-primary">
-            Self-Service Interview Support Slot Booking
+            {isInterviewProxyTerminologyHidden() ? "Self-Service Interview Slot Booking" : "Self-Service Interview Support Slot Booking"}
           </h2>
           <p className="text-xs text-text-secondary max-w-2xl">
-            Share this link with candidates so they can submit their interview details, select an available EST time slot, and automatically reserve an available Proxy Team member.
+            {isInterviewProxyTerminologyHidden()
+              ? "Share this link with candidates so they can submit their interview details and select an available EST time slot."
+              : "Share this link with candidates so they can submit their interview details, select an available EST time slot, and automatically reserve an available Proxy Team member."}
           </p>
         </div>
         <div className="flex items-center gap-2.5 w-full lg:w-auto shrink-0">
@@ -762,8 +782,10 @@ export const AurrumInterviewSupport: React.FC = () => {
               { id: 'pending_bookings', label: 'Pending Bookings' },
               { id: 'booked', label: 'Confirmed' },
               { id: 'live', label: 'Live Now' },
-              { id: 'proxy_schedule', label: 'Proxy Availability & Schedule' },
-              { id: 'proxy_team', label: 'Proxy Team Status' },
+              ...(!isProxyCentralAurrumDisabled() ? [
+                { id: 'proxy_schedule', label: 'Proxy Availability & Schedule' },
+                { id: 'proxy_team', label: 'Proxy Team Status' },
+              ] : []),
               { id: 'self_attended', label: 'Self Attended' },
               { id: 'completed', label: 'Completed' },
               { id: 'rescheduled', label: 'Rescheduled' },
@@ -831,20 +853,22 @@ export const AurrumInterviewSupport: React.FC = () => {
                 )}
               </div>
 
-              <div className="md:w-56">
-                <select
-                  value={selectedProxyId}
-                  onChange={(e) => setSelectedProxyId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-bg-tertiary border border-border-primary rounded-xl text-xs font-bold text-text-primary focus:outline-none"
-                >
-                  <option value="all">All Proxies</option>
-                  {proxyUsers.map((u) => (
-                    <option key={u.id} value={String(u.id)}>
-                      Proxy: {u.display_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {!isInterviewStaffIdentitiesHidden() && !isProxyCentralAurrumDisabled() && (
+                <div className="md:w-56">
+                  <select
+                    value={selectedProxyId}
+                    onChange={(e) => setSelectedProxyId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-bg-tertiary border border-border-primary rounded-xl text-xs font-bold text-text-primary focus:outline-none"
+                  >
+                    <option value="all">All Proxies</option>
+                    {proxyUsers.map((u) => (
+                      <option key={u.id} value={String(u.id)}>
+                        Proxy: {u.display_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           )}
       </div>
@@ -1309,9 +1333,9 @@ export const AurrumInterviewSupport: React.FC = () => {
                                   : 'bg-amber-500/10 text-amber-500 border-amber-500/20'
                               )}
                             >
-                              {req.overall_status.replace(/_/g, ' ')}
+                              {formatSanitizedInterviewStatus(req.overall_status)}
                             </span>
-                            {!req.proxy_required && (
+                            {!isInterviewProxyTerminologyHidden() && !req.proxy_required && (
                               <span className="px-3.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border bg-accent-purple/10 text-accent-purple border-accent-purple/20 flex items-center gap-1.5">
                                 <UserIcon className="w-3 h-3" />
                                 Self Attended
@@ -1347,7 +1371,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                               </div>
                             </div>
 
-                            {req.whatsapp_number && (
+                            {!isInterviewContactDetailsHidden() && req.whatsapp_number && (
                               <div className="text-xs font-bold text-text-secondary bg-bg-tertiary px-3.5 py-2 rounded-xl border border-border-primary self-start">
                                 WhatsApp: {req.whatsapp_number}
                               </div>
@@ -1405,7 +1429,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                                 Job Link
                               </a>
                             )}
-                            {(candidate?.whatsapp || req.whatsapp_number) && (
+                            {!isInterviewContactDetailsHidden() && (candidate?.whatsapp || req.whatsapp_number) && (
                               <a
                                 href={`https://wa.me/${(
                                   candidate?.whatsapp ||
@@ -1425,7 +1449,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                           {/* Interview Rounds & Proxy Assignments */}
                           <div className="space-y-2.5">
                             <p className="text-[10px] font-black text-text-muted uppercase tracking-widest">
-                              Interview Rounds & Proxy Assignments
+                              {isInterviewProxyTerminologyHidden() ? 'Interview Rounds & Schedule' : 'Interview Rounds & Proxy Assignments'}
                             </p>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                               {reqRounds.map((round, rIdx) => {
@@ -1456,7 +1480,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                                             : 'bg-bg-secondary text-text-muted'
                                         )}
                                       >
-                                        {round.status}
+                                        {formatSanitizedInterviewStatus(round.status)}
                                       </span>
                                     </div>
 
@@ -1478,28 +1502,49 @@ export const AurrumInterviewSupport: React.FC = () => {
                                     </div>
 
                                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-border-primary/50">
-                                      <div className="flex items-center gap-1.5 min-w-0">
-                                        <UserIcon className="w-3.5 h-3.5 text-text-muted shrink-0" />
-                                        <span className="text-[11px] font-bold text-text-secondary truncate">
-                                          {!req.proxy_required
-                                            ? 'Self Attended'
-                                            : proxy?.display_name || 'No Proxy Assigned'}
-                                        </span>
-                                        {req.proxy_required && canManageInterviews && (
-                                          <button
-                                            onClick={() =>
-                                              setProxyAssignmentConfig({
-                                                request: req,
-                                                round,
-                                              })
-                                            }
-                                            className="p-1 hover:bg-amber-500/10 rounded-lg text-amber-500 cursor-pointer"
-                                            title="Assign / Reassign Proxy"
-                                          >
-                                            <FileEdit className="w-3 h-3" />
-                                          </button>
-                                        )}
-                                      </div>
+                                      {!isInterviewStaffIdentitiesHidden() ? (
+                                        <div className="flex items-center gap-1.5 min-w-0">
+                                          <UserIcon className="w-3.5 h-3.5 text-text-muted shrink-0" />
+                                          <span className="text-[11px] font-bold text-text-secondary truncate">
+                                            {!req.proxy_required
+                                              ? 'Self Attended'
+                                              : proxy?.display_name || 'No Proxy Assigned'}
+                                          </span>
+                                          {req.proxy_required && canManageInterviews && (
+                                            <button
+                                              onClick={() =>
+                                                setProxyAssignmentConfig({
+                                                  request: req,
+                                                  round,
+                                                })
+                                              }
+                                              className="p-1 hover:bg-amber-500/10 rounded-lg text-amber-500 cursor-pointer"
+                                              title="Assign / Reassign Proxy"
+                                            >
+                                              <FileEdit className="w-3 h-3" />
+                                            </button>
+                                          )}
+                                        </div>
+                                      ) : (
+                                        <div className="flex items-center gap-1.5 min-w-0">
+                                          {(round.meeting_link || req.meeting_link) ? (
+                                            <a
+                                              href={round.meeting_link || req.meeting_link}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-500 hover:underline"
+                                            >
+                                              <Video className="w-3.5 h-3.5" />
+                                              <span>Meeting Link</span>
+                                              <ExternalLink className="w-3 h-3" />
+                                            </a>
+                                          ) : (
+                                            <span className="text-[11px] font-bold text-text-muted">
+                                              {round.status === 'confirmed' || round.status === 'booked' ? 'Scheduled' : 'Pending Schedule'}
+                                            </span>
+                                          )}
+                                        </div>
+                                      )}
 
                                       <div className="flex items-center gap-2 shrink-0">
                                         {round.booking_link_token ? (
@@ -3230,26 +3275,28 @@ const AurrumInterviewRequestModal: React.FC<{
               />
             </div>
 
-            <div className="md:col-span-2">
-              <label className="flex items-center gap-3 p-4 bg-bg-tertiary rounded-2xl border border-border-primary cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={formData.proxy_required}
-                  onChange={(e) =>
-                    setFormData({ ...formData, proxy_required: e.target.checked })
-                  }
-                  className="w-5 h-5"
-                />
-                <div>
-                  <span className="text-sm font-black text-text-primary block">
-                    Proxy Support Required
-                  </span>
-                  <span className="text-[11px] text-text-muted font-bold">
-                    Automatically validates 15-minute buffers and assigns the optimal available Proxy Team member.
-                  </span>
-                </div>
-              </label>
-            </div>
+            {!isSimplifiedInterviewDetailsEnabled() && (
+              <div className="md:col-span-2">
+                <label className="flex items-center gap-3 p-4 bg-bg-tertiary rounded-2xl border border-border-primary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.proxy_required}
+                    onChange={(e) =>
+                      setFormData({ ...formData, proxy_required: e.target.checked })
+                    }
+                    className="w-5 h-5"
+                  />
+                  <div>
+                    <span className="text-sm font-black text-text-primary block">
+                      Proxy Support Required
+                    </span>
+                    <span className="text-[11px] text-text-muted font-bold">
+                      Automatically validates 15-minute buffers and assigns the optimal available Proxy Team member.
+                    </span>
+                  </div>
+                </label>
+              </div>
+            )}
           </div>
 
           {/* Rounds Configuration */}
@@ -3402,7 +3449,7 @@ const AurrumInterviewRequestModal: React.FC<{
                 })()}
 
                 {/* Proxy Availability & Leave Status for Round */}
-                {formData.proxy_required && !shouldHideProxyLeaveFromRole(user?.role, 'aurrum') && round.interview_date && (() => {
+                {!isSimplifiedInterviewDetailsEnabled() && formData.proxy_required && !shouldHideProxyLeaveFromRole(user?.role, 'aurrum') && round.interview_date && (() => {
                   const proxyTeam = eligibleProxies;
                   const targetDate = round.interview_date;
 
@@ -3515,7 +3562,7 @@ const AurrumInterviewRequestModal: React.FC<{
               </div>
             ))}
 
-            {formData.proxy_required &&
+            {!isSimplifiedInterviewDetailsEnabled() && formData.proxy_required &&
               assignmentResult.bestProxy &&
               !assignmentResult.errors?.length && (
                 <div className="p-4 bg-accent-green/10 border border-accent-green/30 rounded-2xl flex items-center justify-between">
@@ -3534,7 +3581,7 @@ const AurrumInterviewRequestModal: React.FC<{
                 </div>
               )}
 
-            {formData.proxy_required &&
+            {!isSimplifiedInterviewDetailsEnabled() && formData.proxy_required &&
               assignmentResult.errors &&
               assignmentResult.errors.length > 0 && (
                 <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl flex items-start gap-2.5">

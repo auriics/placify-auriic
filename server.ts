@@ -7,7 +7,21 @@ import multer from 'multer';
 import axios from 'axios';
 import FormData from 'form-data';
 import dotenv from 'dotenv';
-import { isOfferStageDisabled, isCompletedStageDisabled, isPaymentsRevenueDisabled, isPipelineAppTrackingDisabled, isAurrumDisabledForRaj, isAurrumRestrictedForUser } from './src/lib/featureFlags';
+import { 
+  isOfferStageDisabled, 
+  isCompletedStageDisabled, 
+  isPaymentsRevenueDisabled, 
+  isPipelineAppTrackingDisabled, 
+  isAurrumDisabledForRaj, 
+  isAurrumRestrictedForUser,
+  isInterviewProxySupportDisabled,
+  isProxyCentralAuriicDisabled,
+  isProxyCentralAurrumDisabled,
+  isInterviewProxyTerminologyHidden,
+  isInterviewStaffIdentitiesHidden,
+  isInterviewContactDetailsHidden,
+  isSimplifiedInterviewDetailsEnabled
+} from './src/lib/featureFlags';
 import cron from 'node-cron';
 import admin from 'firebase-admin';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -880,7 +894,14 @@ app.get('/api/feature-flags', (req, res) => {
     DISABLE_COMPLETED_STAGE: isCompletedStageDisabled(),
     DISABLE_PAYMENTS_REVENUE: isPaymentsRevenueDisabled(),
     DISABLE_PIPELINE_APP_TRACKING: isPipelineAppTrackingDisabled(),
-    DISABLE_AURRUM_CAREERS_FOR_RAJ: isAurrumDisabledForRaj()
+    DISABLE_AURRUM_CAREERS_FOR_RAJ: isAurrumDisabledForRaj(),
+    DISABLE_INTERVIEW_PROXY_SUPPORT: isInterviewProxySupportDisabled(),
+    DISABLE_PROXY_CENTRAL_AURIIC: isProxyCentralAuriicDisabled(),
+    DISABLE_PROXY_CENTRAL_AURRUM_CAREERS: isProxyCentralAurrumDisabled(),
+    HIDE_INTERVIEW_PROXY_TERMINOLOGY: isInterviewProxyTerminologyHidden(),
+    HIDE_INTERVIEW_SUPPORT_STAFF_IDENTITIES: isInterviewStaffIdentitiesHidden(),
+    HIDE_INTERVIEW_SUPPORT_CONTACT_DETAILS: isInterviewContactDetailsHidden(),
+    ENABLE_SIMPLIFIED_INTERVIEW_DETAILS: isSimplifiedInterviewDetailsEnabled()
   });
 });
 app.set('trust proxy', true);

@@ -20,7 +20,7 @@ import { Candidate, InterviewOfferRequest, User } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { isComplianceHead } from '../lib/permissions';
-import { isOfferStageDisabled } from '../lib/featureFlags';
+import { isOfferStageDisabled, isInterviewProxySupportDisabled, isInterviewStaffIdentitiesHidden } from '../lib/featureFlags';
 import { 
   updateInterviewOfferRequest, 
   updateCandidate, 
@@ -306,34 +306,36 @@ export const ComplianceOfferApprovalModal: React.FC<ComplianceOfferApprovalModal
           )}
 
           {/* Section: Proxy Person Info */}
-          <div className="p-4 bg-bg-tertiary/40 border border-border-primary rounded-2xl space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-accent-purple" />
-                <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider">Proxy Information</h4>
-              </div>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                request.proxy_attended === 'yes' ? 'bg-emerald-500/10 text-emerald-500' :
-                request.proxy_attended === 'no' ? 'bg-rose-500/10 text-rose-500' :
-                'bg-bg-secondary text-text-muted'
-              }`}>
-                Attended: {request.proxy_attended ? String(request.proxy_attended).toUpperCase() : 'N/A'}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div>
-                <span className="text-text-muted font-bold">Proxy Person: </span>
-                <span className="text-text-primary font-medium">{request.proxy_person_name || 'None'}</span>
-              </div>
-              {request.proxy_support_notes && (
-                <div className="sm:col-span-2">
-                  <span className="text-text-muted font-bold">Proxy Support Notes: </span>
-                  <span className="text-text-secondary">{request.proxy_support_notes}</span>
+          {!isInterviewProxySupportDisabled() && !isInterviewStaffIdentitiesHidden() && (
+            <div className="p-4 bg-bg-tertiary/40 border border-border-primary rounded-2xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <UserCheck className="w-4 h-4 text-accent-purple" />
+                  <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider">Proxy Information</h4>
                 </div>
-              )}
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                  request.proxy_attended === 'yes' ? 'bg-emerald-500/10 text-emerald-500' :
+                  request.proxy_attended === 'no' ? 'bg-rose-500/10 text-rose-500' :
+                  'bg-bg-secondary text-text-muted'
+                }`}>
+                  Attended: {request.proxy_attended ? String(request.proxy_attended).toUpperCase() : 'N/A'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-text-muted font-bold">Proxy Person: </span>
+                  <span className="text-text-primary font-medium">{request.proxy_person_name || 'None'}</span>
+                </div>
+                {request.proxy_support_notes && (
+                  <div className="sm:col-span-2">
+                    <span className="text-text-muted font-bold">Proxy Support Notes: </span>
+                    <span className="text-text-secondary">{request.proxy_support_notes}</span>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Section: Interview Details */}
           <div className="p-4 bg-bg-tertiary/40 border border-border-primary rounded-2xl space-y-3">

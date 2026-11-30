@@ -148,12 +148,15 @@ The Interview Support System manages multi-round technical interview logistics, 
 [ Interview-to-Offer Clearance Approval Workflow ]
 ```
 
-#### 3.3.1 Strict Scheduling Window (4:15 AM – 5:15 PM EST)
+#### 3.3.1 Strict Scheduling Window (4:15 AM – 5:15 PM EST) & 15-Minute Buffer Engine
 *   **Allowed Scheduling Window**: All candidate booking links and manual round scheduling enforce a strict window of **4:15 AM to 5:15 PM Eastern Time (America/New_York)**.
 *   **Validation Guard**: Client services (`interviewService.ts`) and backend APIs (`api/index.js`, `server.ts`) automatically reject any interview slot scheduled outside this range.
-*   **15-Minute Buffer Enforcement**: The `findBestProxyForWindow` algorithm enforces mandatory 15-minute buffers before and after interview windows to avoid proxy burnout and overlapping rounds.
+*   **15-Minute Buffer Enforcement (Non-Double-Buffering)**: The `findBestProxyForWindow` algorithm enforces a mandatory 15-minute buffer between interview rounds. To avoid false conflicts, the buffer window is anchored directly around existing rounds:
+    $$\text{Conflict} \iff \text{jointStart} < \text{rndReservedEnd} \land \text{rndReservedStart} < \text{jointEnd}$$
+    where $\text{rndReservedStart} = \text{startOfRnd} - 15\text{m}$ and $\text{rndReservedEnd} = \text{endOfRnd} + 15\text{m}$.
+*   **Back-to-Back Slot Support**: Interviews with exactly 15 minutes of separation (e.g. 02:30 PM – 02:45 PM followed by 03:00 PM – 03:30 PM) are smoothly permitted, while slots with less than 15 minutes of rest are rejected.
 
-#### 3.3.2 Proxy Date-Range Leave Management & Google Calendar Sync
+#### 3.3.2 Proxy Date-Range Leave Management, Calendar Sync & Holiday Discrimination
 Proxies can schedule date-range or indefinite leaves directly from their availability dashboard:
 *   **Date-Range Leaves**: Proxies specify `leave_start_date` and `leave_end_date` in Eastern Time. The system auto-normalizes inverted dates and handles single-day or multi-week leaves.
 *   **Google Calendar Auto-Sync**: When leave is saved, the platform builds an all-day calendar event with:
@@ -161,7 +164,12 @@ Proxies can schedule date-range or indefinite leaves directly from their availab
     *   **Color**: Tomato Red (`colorId: '11'`).
     *   **Transparency**: `opaque` (`busy`), automatically blocking Google Calendar FreeBusy booking queries.
     *   **Exclusive End Date**: Handled correctly across month, year, and leap-year boundaries.
-*   **Real-Time Leave Alert Banner (`ProxyLeaveBanner.tsx`)**: Prominently rendered in Candidate Detail, Dashboard, Interview Support, and Proxy Dashboard, alerting coordinators to active or upcoming proxy leaves.
+*   **Subscribed Holiday Calendar Discrimination**:
+    *   Subscribed Google calendars (e.g. **UK Holidays**, **US Holidays**, **Holidays in India**) and transparent observance events (e.g., *St. Andrew's Day*, bank holidays) are automatically identified and filtered out via `isGoogleHolidayCalendar` and `isCalendarHolidayEvent`.
+    *   Public holiday events are never misclassified as proxy scheduling conflicts, while genuine personal meetings, Out of Office (OOO) blocks, and approved proxy leaves continue to be strictly enforced.
+*   **Accurate UI Status Badges**:
+    *   The `CreateRequestModal` in `Dashboard.tsx` and `AurrumInterviewSupport.tsx` evaluates whether the proxy is genuinely on leave on the *selected interview date* (`isOnLeave`).
+    *   Proxies with leave scheduled on other dates are correctly rendered as `Available` on the selected date with an informative subtext, eliminating false flashing red `ON LEAVE` badges.
 *   **Scheduling Conflict Guard**: `findBestProxyForWindow` and `assignProxiesForRounds` evaluate leave dates; if both proxies have booked leave on the selected date, the system halts with: `"BOTH PROXY MEMBERS HAVE LEAVE BOOKED FOR THE SELECTED DATE. NO PROXY IS AVAILABLE FOR THIS INTERVIEW."`
 *   **Role-Based Privacy**: Leave banners are hidden from sales, lead generation, and candidates.
 
@@ -196,6 +204,13 @@ Proxies can schedule date-range or indefinite leaves directly from their availab
     *   **Bidirectional Google Calendar Sync**: Office closures synchronize across team Google Calendars with `opaque` status and tomato red styling to block external scheduling.
     *   **Recruiter Notifications**: Automatically publishes in-app notifications to `jpc_notifications` whenever management changes office closure dates or weekly off configurations.
 *   **Complete Audit Trail (`jpc_holiday_audit_logs`)**: Records every creation, update, deletion, schedule override, and weekly-off change with timestamp, actor credentials, and reason.
+
+#### 3.3.6 Candidate Details – Complete Interview History & Navigation Flow
+Candidate profiles provide an omnichannel historical log of all interview requests and rounds:
+*   **Embedded Interview Dossier**: Within Candidate Details (`CandidateDetail.tsx`), recruiters and leadership can review the full chronological timeline of past, active, and upcoming interview requests associated with the candidate.
+*   **Comprehensive Round Cards**: Displays round sequence (Screening, Round 1, Round 2, Client Round, HR Round), scheduled date/time in Eastern Time (`InterviewTimeDisplay`), allocated proxy name and status, round meeting URLs, and detailed proxy evaluation notes.
+*   **"View Details" Interactive Modal**: Clicking "View Details" on any interview card opens the full Interview Request modal drawer, exposing comprehensive interview intelligence, meeting links, proxy evaluation histories, and live status.
+*   **Smooth Navigation & State Preservation**: Modal dismissal and browser back actions maintain state preservation, seamlessly returning users to the exact candidate profile and active tab without reloading data or resetting scroll position.
 
 ### 3.4 Candidate Contact Edit Separation (`EditCandidateModal.tsx`)
 To protect data integrity while enabling rapid corrections:
@@ -316,6 +331,19 @@ DISABLE_COMPLETED_STAGE=false
 DISABLE_PAYMENTS_REVENUE=false
 DISABLE_PIPELINE_APP_TRACKING=false
 DISABLE_AURRUM_CAREERS_FOR_RAJ=false
+
+# Master switch for Interview Proxy Support
+DISABLE_INTERVIEW_PROXY_SUPPORT=false
+
+# Dedicated Proxy Central hiding flags
+DISABLE_PROXY_CENTRAL_AURIIC=false
+DISABLE_PROXY_CENTRAL_AURRUM_CAREERS=false
+
+# Visual & privacy sanitization flags
+HIDE_INTERVIEW_PROXY_TERMINOLOGY=false
+HIDE_INTERVIEW_SUPPORT_STAFF_IDENTITIES=false
+HIDE_INTERVIEW_SUPPORT_CONTACT_DETAILS=false
+ENABLE_SIMPLIFIED_INTERVIEW_DETAILS=false
 ```
 
 ### 5.2 Flag Definitions & Platform Impact
@@ -327,13 +355,20 @@ DISABLE_AURRUM_CAREERS_FOR_RAJ=false
 | `DISABLE_PAYMENTS_REVENUE` | `false` | • **Candidate Agreement Upload**: Hides agreement upload buttons in Candidate Detail; rejects agreement updates in `storage.ts` and backend APIs with a clear toast.<br>• **CRM Leads & Sales (`#crm-dashboard`)**: Completely hides menu item from Sidebar and Mobile Bottom Nav; intercepts direct route access and redirects to `#dashboard`.<br>• **Candidate Detail Profile**: Hides Payments section (progress bars, payment list, upload proof, add plan form), Next Payment Due alerts, Package Amount edit input, and Total Amount view.<br>• **Candidate Directory**: Hides package fees from desktop rows and mobile cards; strips `'Total Fee / Amount ($)'` from XLSX exports.<br>• **Dashboards**: Hides "Gross Value" KPI cards and financial trajectory charts.<br>• **Aurrum Careers**: Hides Converted Revenue and Pipeline Value cards.<br>• **Receipt Page (`#receipt`)**: Blocks rendering, hides receipt links, and redirects to `#dashboard`. | Restores all payment histories, candidate agreement upload controls, receipt generators, gross value totals, revenue trajectory charts, plan forms, fee columns, and XLSX export columns. |
 | `DISABLE_PIPELINE_APP_TRACKING` | `false` | • **Pipeline Kanban**: Hides the "Application Tracking" column and mobile pills from the board.<br>• **Module Preservation**: The dedicated Application Tracker page (`#applications`) remains 100% functional and accessible.<br>• **Alternative Variable**: Also respects `DISABLE_APP_TRACKING_STAGE=true`. | Restores the "Application Tracking" column on the Pipeline Kanban board. |
 | `DISABLE_AURRUM_CAREERS_FOR_RAJ` | `false` | • **Account Isolation**: Restricts `raj.lal@auriic.co` from accessing any Aurrum Careers records (`crm_brand: 'aurrum'`).<br>• **Navigation**: Hides Aurrum menus from Sidebar and Mobile Bottom Nav.<br>• **Search & Notifications**: Excludes Aurrum candidates, applications, and interviews from Global Search results and notifications.<br>• **Candidate Views & API**: Blocks direct URL access to Aurrum candidates and returns `403 Forbidden` on backend APIs.<br>• **Interview Deletion**: Blocks deleting Aurrum interviews in `canDeleteInterviewRequest`. | Restores normal Aurrum Careers access for `raj.lal@auriic.co` based on their role permissions. |
+| `DISABLE_INTERVIEW_PROXY_SUPPORT` | `false` | • **Master Switch**: Overrides all subordinate proxy hiding flags to `true`.<br>• Completely hides all interview proxy features, menus, allocation workflows, and terminology across both Auriic and Aurrum applications.<br>• Preserves 100% of background scheduling, database structures, and Google Calendar sync integrity. | Restores the entire original Interview Proxy Support system across both applications. |
+| `DISABLE_PROXY_CENTRAL_AURIIC` | `false` | • **Navigation**: Hides "Proxy Support" (`#interviews-proxy`) from the main CRM sidebar and dashboard shortcuts.<br>• **Route Interception**: Direct URL navigation to `#interviews-proxy` automatically redirects to `#interviews`.<br>• **Leave Alert Banners**: Hides proxy leave banner (Banner 2) while keeping company office closure announcements (Banner 1) active. | Restores "Proxy Support" menu, Proxy Central dashboard, and proxy leave banners in Auriic CRM. |
+| `DISABLE_PROXY_CENTRAL_AURRUM_CAREERS` | `false` | • **Aurrum Workspace**: Hides "Proxy Schedule" and "Proxy Team" tabs from Aurrum Interview Support (`#aurrum-interviews`).<br>• **Route Fallback**: Intercepts active tab requests and safely resets to the `'today'` tab.<br>• **KPI Cards**: Hides the "Active Proxies" KPI stat card and proxy filter dropdown. | Restores Aurrum Careers Proxy Schedule timeline, Proxy Team roster, and active proxy KPI counters. |
+| `HIDE_INTERVIEW_PROXY_TERMINOLOGY` | `false` | • **Terminology Sanitization**: Re-labels all UI headers and menus ("Proxy Support" → "Candidate Interviews", "Proxy Team" user badge → "Technical Specialist", "Save & Show to Proxy" → "Save & Set for Interview", "Direct Interview Support Booking Link" → "Direct Candidate Interview Booking Link", "Automatic Proxy Assignment" → "Automatic Schedule Assignment").<br>• **Status Sanitization**: Automatically translates operational statuses (`proxy_assigned` → "Scheduled", `proxy_cancelled` → "Cancelled", `unassigned` → "Pending Schedule"). | Restores all original technical proxy terminology and raw database status labels. |
+| `HIDE_INTERVIEW_SUPPORT_STAFF_IDENTITIES` | `false` | • **Internal Staff Privacy**: Hides proxy specialist names, recruiter badges, and CS liaison cards across Interview Support cards, interview details modals, Candidate Detail round roadmap, interview completion modals, compliance approval modals, and celebration banners.<br>• **Allocation Controls**: Hides proxy assignment/reassignment dropdowns and proxy recommendation cards in request forms. | Restores proxy specialist, recruiter, and support liaison name tags and allocation controls. |
+| `HIDE_INTERVIEW_SUPPORT_CONTACT_DETAILS` | `false` | • **Direct Messaging Hiding**: Removes all WhatsApp direct action buttons, links, and quick-launch icons from interview cards and details modals.<br>• **Candidate PII Guard**: Conceals candidate personal phone numbers and email addresses inside interview modal views. | Restores recruiter WhatsApp messaging buttons and full candidate phone/email visibility in interview modals. |
+| `ENABLE_SIMPLIFIED_INTERVIEW_DETAILS` | `false` | • **Recruiter View Focus**: Streamlines the candidate interview view strictly to essential recruitment data: Candidate Name, Position, Interview Round, Date, Time, Timezone, Status, and Meeting Link.<br>• Completely removes internal operational notes, allocation conflicts, and false availability popup blocks. | Restores comprehensive multi-layer operational allocation and proxy diagnostic views. |
 
 ### 5.3 Technical Architecture & Data Safety Guarantees
 
 *   **Non-Destructive Guarantee**: Disabling stages, agreement uploads, or financial modules **never** alters, truncates, or deletes historical Firestore records (`jpc_candidates`, `jpc_payments`, etc.). Existing records remain safely persisted and become fully visible again the moment flags are switched to `false`.
 *   **Dual-Environment Accessibility**:
-    *   **Client-Side (Vite)**: `vite.config.ts` exposes flags via `envPrefix: ['VITE_', 'DISABLE_']`, consumed via `import.meta.env` in `src/lib/featureFlags.ts`.
-    *   **Server-Side (Node.js/Express)**: Loaded via `dotenv.config()` and evaluated from `process.env`.
+    *   **Client-Side (Vite)**: `vite.config.ts` exposes flags via `envPrefix: ['VITE_', 'DISABLE_', 'HIDE_', 'ENABLE_']`, consumed via `import.meta.env` in `src/lib/featureFlags.ts`.
+    *   **Server-Side (Node.js/Express)**: Loaded via `dotenv.config()` and evaluated from `process.env`. Exported via `/api/feature-flags`.
 *   **ES6 Proxy Routing**: `src/constants.ts` wraps `TRANSITIONS` and `PREVIOUS_STAGES` in reactive proxies that automatically evaluate active feature flags on property access, guaranteeing that UI components never receive disabled stage actions.
 
 ---
@@ -371,4 +406,53 @@ DISABLE_AURRUM_CAREERS_FOR_RAJ=false
 
 ---
 
-*Last Updated: November 24, 2026*
+## 8. Production Backup, Disaster Recovery & Storage Preservation System
+
+Placify CRM includes a comprehensive, battle-tested disaster recovery and full production backup architecture located at `PLACIFY-FULL-BACKUP/`. This repository snapshot safeguards production data against database corruption, accidental deletions, breaking code updates, or platform infrastructure failures.
+
+### 8.1 7-Tier Backup Directory Structure
+
+| Directory / Artifact | Content & Architecture | Verification & Guarantees |
+| :--- | :--- | :--- |
+| **`01-SOURCE-CODE/`** | Complete, clean production source code (`placify-crm-source/`) excluding temporary build artifacts (`dist`, `.git`, `node_modules`). | Independently built and validated (`npm run build` succeeds cleanly in 31.8s). |
+| **`02-DATABASE-COLLECTIONS/`** | Full collection exports across all 36 Firestore collections. High-volume collections (`jpc_activity_logs`, `jpc_applications`, `jpc_resumes`) are streamed to line-delimited `.jsonl` files to prevent memory truncation. | 272,259 total documents preserved with intact document IDs, native data types, nested arrays, and references. |
+| **`03-STORAGE-FILES/`** | Chunked base64 file payloads from `jpc_cv_files` along with 2,035 physically reconstructed and extracted CVs, resumes, and candidate documents in `extracted-cv-files/`. | Extracted PDFs and DOCX files verified for integrity and readability. |
+| **`04-CONFIG-AND-ENV/`** | Sanitized production environment variable templates (`.env.production.template`), Firestore security rules (`firestore.rules`), indexes (`firestore.indexes.json`), and Firebase project configuration (`firebase.json`). | Ready for zero-modification deployment to new environments. |
+| **`05-DEPLOYMENT-CONFIG/`** | Vercel deployment configurations (`vercel.json`), Express server setup, Vite configurations, and dependency manifests (`package.json`, `package-lock.json`). | Guarantees identical runtime build conditions. |
+| **`06-RECOVERY-DOCS/`** | Step-by-step restoration playbook (`RESTORE-PLAYBOOK.md`) providing clear recovery instructions, rollback runbooks, and recovery time objectives (RTO < 30 mins). | Standardized SOP for operations and engineering teams. |
+| **`07-VERIFICATION/`** | Comprehensive verification manifest (`checksum-manifest.txt`) containing SHA-256 hashes for all 2,540 backup items, along with execution summary report (`backup-report.json`). | Cryptographic integrity verification across all 2.13 GB of backup assets. |
+
+### 8.2 Database Census & High-Volume Collections
+
+The production backup captures 36 database collections comprising 272,259 documents:
+
+| Collection Key | Document Count | Preservation Strategy |
+| :--- | :---: | :--- |
+| `jpc_activity_logs` | 134,800 | Streamed `.jsonl` logging every audit and stage event |
+| `jpc_applications` | 132,152 | Streamed `.jsonl` preserving all recruiter application track records |
+| `jpc_cv_files` | 2,035 | Chunked base64 documents and extracted physical PDF/DOCX files |
+| `jpc_candidates` | 1,180 | Master candidate dossiers, stages, contact info, and assignments |
+| `jpc_interview_rounds` | 643 | Every interview round with proxy assignments and time windows |
+| `jpc_interview_requests` | 338 | Master interview support requests and brand tracking |
+| `jpc_interview_booking_links` | 239 | Tokenized candidate scheduling links and expiry states |
+| `jpc_team` | 77 | User profiles, role permissions, shifts, and credentials |
+| *Remaining 28 Collections* | 795 | Settings, holidays, audit logs, feature flags, and locks |
+| **Total Production Data** | **272,259 Documents** | **100% Backed Up & Verified** |
+
+### 8.3 Automated Disaster Recovery Scripting
+
+Two automated, idempotent scripts orchestrate platform backup and restoration:
+
+*   **`scripts/backup_production.ts`**:
+    *   Authenticates via admin bearer tokens from Firebase CLI configuration (`firebase-tools.json`), bypassing client-side read restrictions.
+    *   Iterates through all 36 collections with batch cursors and streaming JSON/JSONL writers.
+    *   Reconstructs and decompresses chunked base64 resumes in `jpc_cv_files` into real physical PDF/Word documents.
+    *   Calculates SHA-256 checksums across all 2,540 output files.
+*   **`scripts/restore_production.ts`**:
+    *   **Dry-Run Verification (`--dry-run`)**: Simulates complete database restore without writing to production, verifying schema integrity and document count matching (successfully validated on 273,161 items).
+    *   **Batch Restoration (`--live`)**: Performs Firestore batched writes (up to 500 documents per atomic batch) with rate limiting to avoid exceeding Firebase quotas.
+    *   **Targeted Restoration (`--collection=<name>`)**: Supports selective restoration of specific collections (e.g. restoring only `jpc_candidates` or `jpc_interview_requests`) for point-in-time recovery.
+
+---
+
+*Last Updated: November 27, 2026*

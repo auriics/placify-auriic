@@ -1,4 +1,9 @@
-﻿import { isPaymentsRevenueDisabled, isAurrumRestrictedForUser } from './lib/featureFlags';
+﻿import { 
+  isPaymentsRevenueDisabled, 
+  isAurrumRestrictedForUser,
+  isProxyCentralAuriicDisabled,
+  isInterviewProxyTerminologyHidden
+} from './lib/featureFlags';
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { lazyWithRetry } from './lib/lazyWithRetry';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -273,6 +278,10 @@ const AppContent: React.FC = () => {
         if (user?.role !== 'administrator' && user?.role !== 'jpc_sysadmin' && user?.role !== 'jpc_manager' && user?.role !== 'jpc_cs' && user?.role !== 'jpc_compliance_person' && user?.role !== 'jpc_recruiter' && !isProxyUser(user) && user?.role !== 'jpc_marketing') return <Dashboard />;
         return <InterviewSupportDashboard />;
       case '#interviews-proxy':
+        if (isProxyCentralAuriicDisabled()) {
+          window.location.hash = '#interviews';
+          return <InterviewSupportDashboard />;
+        }
         if (user?.role !== 'administrator' && user?.role !== 'jpc_sysadmin' && user?.role !== 'jpc_manager' && user?.role !== 'jpc_cs' && user?.role !== 'jpc_compliance_person' && !isProxyUser(user)) return <Dashboard />;
         return <ProxyDashboard />;
       case '#aurrum-dashboard':
@@ -326,15 +335,15 @@ const AppContent: React.FC = () => {
       case '#cv-repository': return 'CV Repository';
       case '#domain-resumes': return 'Domain Resumes';
       case '#feature-alerts': return 'Feature Alerts';
-      case '#interviews': return 'Interview Support';
-      case '#interviews-proxy': return 'Proxy Support';
+      case '#interviews': return isInterviewProxyTerminologyHidden() ? 'Candidate Interviews' : 'Interview Support';
+      case '#interviews-proxy': return isInterviewProxyTerminologyHidden() ? 'Candidate Interviews' : 'Proxy Support';
       case '#office-holidays':
       case '#holidays': return 'Office Holidays';
       case '#aurrum-dashboard': return 'Aurrum Dashboard';
       case '#aurrum-candidates': return 'Aurrum Candidates';
       case '#aurrum-candidate': return 'Aurrum Candidate Profile';
       case '#aurrum-sales': return 'Aurrum Sales';
-      case '#aurrum-interviews': return 'Aurrum Interview Support';
+      case '#aurrum-interviews': return isInterviewProxyTerminologyHidden() ? 'Candidate Interviews' : 'Aurrum Interview Support';
       case '#aurrum-team': return 'Aurrum Team';
       case '#not-interested': return 'Not Interested';
       case '#not-eligible': return 'Not Eligible';
@@ -459,7 +468,9 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <ToastProvider>
-          <AppContent />
+          <ErrorBoundary>
+            <AppContent />
+          </ErrorBoundary>
         </ToastProvider>
       </AuthProvider>
     </ThemeProvider>

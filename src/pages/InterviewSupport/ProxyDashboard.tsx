@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { isAurrumRestrictedForUser } from '../../lib/featureFlags';
+import { isAurrumRestrictedForUser, isProxyCentralAuriicDisabled } from '../../lib/featureFlags';
 import { isAurrumRole } from '../../types';
 import { GoogleAuthProvider, linkWithPopup, signInWithPopup } from 'firebase/auth';
 import { auth, db } from '../../firebase';
@@ -83,6 +83,16 @@ import { ProxyAssignmentModal } from '../../components/ProxyAssignmentModal';
 export const ProxyDashboard: React.FC = () => {
   const { user, isAuthReady } = useAuth();
   const { showToast } = useToast();
+
+  useEffect(() => {
+    if (isProxyCentralAuriicDisabled()) {
+      window.location.hash = '#interviews';
+    }
+  }, []);
+
+  if (isProxyCentralAuriicDisabled()) {
+    return null;
+  }
   const [availability, setAvailability] = useState<ProxyAvailability[]>([]);
   const [rounds, setRounds] = useState<InterviewRound[]>([]);
   const [requests, setRequests] = useState<InterviewSupportRequest[]>([]);

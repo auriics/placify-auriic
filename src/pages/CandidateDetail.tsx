@@ -23,7 +23,16 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { canUserAccessCandidate, canDeleteInterviewRequest } from '../lib/permissions';
 import { STAGES, TRANSITIONS, LEAD_SOURCES, ROLE_PERMISSIONS, PREVIOUS_STAGES, DEFAULT_CANDIDATE_FLAGS, normalizeCandidateFlags, normalizeCandidateStage } from '../constants';
-import { isStageDisabled, isOfferStageDisabled, isCompletedStageDisabled, isPaymentsRevenueDisabled, isAurrumRestrictedForUser } from '../lib/featureFlags';
+import { 
+  isStageDisabled, 
+  isOfferStageDisabled, 
+  isCompletedStageDisabled, 
+  isPaymentsRevenueDisabled, 
+  isAurrumRestrictedForUser,
+  isInterviewStaffIdentitiesHidden,
+  isInterviewProxyTerminologyHidden,
+  formatSanitizedInterviewStatus
+} from '../lib/featureFlags';
 import { 
   ArrowLeft, 
   Edit2, 
@@ -4108,7 +4117,7 @@ export const CandidateDetail: React.FC = () => {
                                     : 'bg-bg-tertiary text-text-muted border-border-primary'
                                 )}
                               >
-                                {int.overall_status.replace(/_/g, ' ')}
+                                {formatSanitizedInterviewStatus(int.overall_status)}
                               </span>
 
                               {int.interview_type && (
@@ -4173,7 +4182,7 @@ export const CandidateDetail: React.FC = () => {
                           <div className="space-y-2.5 pt-1">
                             <div className="text-[10px] font-black uppercase tracking-wider text-text-muted flex items-center gap-1.5">
                               <Clock className="w-3.5 h-3.5 text-accent-blue" />
-                              <span>Round Schedule & Technical Proxies</span>
+                              <span>{isInterviewProxyTerminologyHidden() ? 'Round Schedule & Interview Details' : 'Round Schedule & Technical Proxies'}</span>
                             </div>
 
                             {intRounds.length > 0 ? (
@@ -4209,7 +4218,7 @@ export const CandidateDetail: React.FC = () => {
                                                 : 'bg-bg-tertiary text-text-muted border-border-primary'
                                             )}
                                           >
-                                            {round.status}
+                                            {formatSanitizedInterviewStatus(round.status)}
                                           </span>
                                         </div>
 
@@ -4232,11 +4241,13 @@ export const CandidateDetail: React.FC = () => {
 
                                       {/* Proxy & Meeting Link */}
                                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-border-primary/40">
-                                        <div className="flex items-center gap-1.5 text-text-primary font-bold">
-                                          <UserIcon className="w-3.5 h-3.5 text-accent-blue" />
-                                          <span className="text-text-muted font-normal text-[11px]">Interviewer:</span>
-                                          <span>{proxyUser?.display_name || 'Pending Proxy Assignment'}</span>
-                                        </div>
+                                        {!isInterviewStaffIdentitiesHidden() && (
+                                          <div className="flex items-center gap-1.5 text-text-primary font-bold">
+                                            <UserIcon className="w-3.5 h-3.5 text-accent-blue" />
+                                            <span className="text-text-muted font-normal text-[11px]">Interviewer:</span>
+                                            <span>{proxyUser?.display_name || 'Pending Proxy Assignment'}</span>
+                                          </div>
+                                        )}
 
                                         {(round.meeting_link || int.meeting_link) && (
                                           <a

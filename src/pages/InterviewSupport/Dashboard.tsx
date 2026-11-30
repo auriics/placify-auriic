@@ -1,4 +1,15 @@
-import { isOfferStageDisabled, isCompletedStageDisabled, isAurrumRestrictedForUser } from '../../lib/featureFlags';
+import { 
+  isOfferStageDisabled, 
+  isCompletedStageDisabled, 
+  isAurrumRestrictedForUser,
+  isProxyCentralAuriicDisabled,
+  isInterviewProxySupportDisabled,
+  isInterviewProxyTerminologyHidden,
+  isInterviewStaffIdentitiesHidden,
+  isInterviewContactDetailsHidden,
+  isSimplifiedInterviewDetailsEnabled,
+  formatSanitizedInterviewStatus
+} from '../../lib/featureFlags';
 import { isAurrumRole } from '../../types';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -114,6 +125,12 @@ export const InterviewSupportDashboard: React.FC = () => {
   }, [user]);
   
   const [activeTab, setActiveTab] = useState<TabType>('today');
+
+  useEffect(() => {
+    if (isProxyCentralAuriicDisabled() && activeTab === 'team_status') {
+      setActiveTab('today');
+    }
+  }, [activeTab]);
   const [requests, setRequests] = useState<InterviewSupportRequest[]>([]);
   const [rounds, setRounds] = useState<InterviewRound[]>([]);
   const [feedbacks, setFeedbacks] = useState<InterviewFeedback[]>([]);
@@ -477,10 +494,12 @@ export const InterviewSupportDashboard: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-black text-text-primary tracking-tight">Interview Support System</h1>
+          <h1 className="text-3xl sm:text-4xl font-black text-text-primary tracking-tight">
+            {isInterviewProxyTerminologyHidden() ? 'Candidate Interviews' : 'Interview Support System'}
+          </h1>
           <p className="text-text-secondary mt-2 flex items-center gap-2 text-sm sm:text-base">
             <Calendar className="w-4 h-4 text-accent-blue shrink-0" />
-            Coordinating multi-round interviews and proxy scheduling
+            {isInterviewProxyTerminologyHidden() ? 'Coordinating multi-round candidate interviews and schedules' : 'Coordinating multi-round interviews and proxy scheduling'}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -536,9 +555,13 @@ export const InterviewSupportDashboard: React.FC = () => {
               </span>
               <span className="text-[10px] font-black text-accent-blue uppercase tracking-widest">Self-Service Onboarding</span>
             </div>
-            <h2 className="text-lg sm:text-xl font-black text-text-primary tracking-tight">Direct "Interview Support Only" Form Link</h2>
+            <h2 className="text-lg sm:text-xl font-black text-text-primary tracking-tight">
+              {isInterviewProxyTerminologyHidden() ? 'Direct Candidate Interview Form Link' : 'Direct "Interview Support Only" Form Link'}
+            </h2>
             <p className="text-sm font-medium text-text-secondary max-w-2xl leading-relaxed">
-              If only **Interview Support** is selected as the plan, copy this link to send to the candidate. They can fill in all candidate and job details themselves, pick a slot, lock it instantly to prevent double-booking conflicts, and the system automatically assigns the request to the Proxy Team of experts.
+              {isInterviewProxyTerminologyHidden()
+                ? 'If only Interview Support is selected as the plan, copy this link to send to the candidate. They can fill in all candidate and job details themselves, pick an available slot, and lock their interview time directly.'
+                : 'If only **Interview Support** is selected as the plan, copy this link to send to the candidate. They can fill in all candidate and job details themselves, pick a slot, lock it instantly to prevent double-booking conflicts, and the system automatically assigns the request to the Proxy Team of experts.'}
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0 relative z-10 w-full lg:w-auto">
@@ -565,7 +588,7 @@ export const InterviewSupportDashboard: React.FC = () => {
       <div className="bg-bg-secondary p-2 rounded-2xl sm:rounded-[32px] border border-border-primary/50">
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 flex overflow-x-auto touch-scroll scrollbar-hide p-1 gap-1">
-            {(['analytics', 'team_status', 'today', 'upcoming', 'pending_bookings', 'booked', 'live', 'self_attended', 'completed', 'cancelled', 'rescheduled'] as TabType[]).map((tab) => {
+            {(['analytics', ...(!isProxyCentralAuriicDisabled() ? ['team_status'] : []), 'today', 'upcoming', 'pending_bookings', 'booked', 'live', 'self_attended', 'completed', 'cancelled', 'rescheduled'] as TabType[]).map((tab) => {
               if (tab === 'analytics' && !canCreateRequest) return null;
               
               return (
@@ -601,29 +624,31 @@ export const InterviewSupportDashboard: React.FC = () => {
             />
           </div>
 
-          <div className="md:w-64">
-             <Select
-                options={[
-                  { value: 'all', label: 'All Proxies' },
-                  ...team.filter(isProxyUser).map(u => ({ value: String(u.id), label: u.display_name }))
-                ]}
-                value={{ 
-                  value: selectedProxyId, 
-                  label: selectedProxyId === 'all' ? 'Filter by Proxy...' : team.find(u => String(u.id) === selectedProxyId)?.display_name || 'Filter by Proxy...' 
-                }}
-                onChange={(opt: any) => setSelectedProxyId(opt.value)}
-                styles={{
-                  ...customSelectStyles,
-                  control: (provided: any, state: any) => ({
-                    ...provided,
-                    ...customSelectStyles.control(provided, state),
-                    minHeight: '48px',
-                    borderRadius: '16px',
-                  })
-                }}
-                placeholder="Proxy Filter"
-              />
-          </div>
+          {!isInterviewStaffIdentitiesHidden() && !isProxyCentralAuriicDisabled() && (
+            <div className="md:w-64">
+               <Select
+                  options={[
+                    { value: 'all', label: 'All Proxies' },
+                    ...team.filter(isProxyUser).map(u => ({ value: String(u.id), label: u.display_name }))
+                  ]}
+                  value={{ 
+                    value: selectedProxyId, 
+                    label: selectedProxyId === 'all' ? 'Filter by Proxy...' : team.find(u => String(u.id) === selectedProxyId)?.display_name || 'Filter by Proxy...' 
+                  }}
+                  onChange={(opt: any) => setSelectedProxyId(opt.value)}
+                  styles={{
+                    ...customSelectStyles,
+                    control: (provided: any, state: any) => ({
+                      ...provided,
+                      ...customSelectStyles.control(provided, state),
+                      minHeight: '48px',
+                      borderRadius: '16px',
+                    })
+                  }}
+                  placeholder="Proxy Filter"
+                />
+            </div>
+          )}
 
           {activeTab !== 'analytics' && (
             <div className="relative md:w-64">
@@ -663,7 +688,7 @@ export const InterviewSupportDashboard: React.FC = () => {
         />
       ) : (
         <div className="space-y-6">
-          {selectedProxyId !== 'all' && (
+          {!isInterviewStaffIdentitiesHidden() && !isProxyCentralAuriicDisabled() && selectedProxyId !== 'all' && (
             <ProxyScheduleTimeline 
               proxyId={selectedProxyId}
               date={filterDate}
@@ -702,9 +727,9 @@ export const InterviewSupportDashboard: React.FC = () => {
                         req.overall_status === 'completed' ? "bg-accent-green/10 text-accent-green border-accent-green/20" :
                         "bg-accent-blue/10 text-accent-blue border-accent-blue/20"
                       )}>
-                        {req.overall_status.replace('_', ' ')}
+                        {formatSanitizedInterviewStatus(req.overall_status)}
                       </div>
-                      {!req.proxy_required && (
+                      {!isInterviewProxyTerminologyHidden() && !req.proxy_required && (
                         <div className="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border bg-accent-purple/10 text-accent-purple border-accent-purple/20 flex items-center gap-1.5">
                           <UserIcon className="w-3 h-3" />
                           Self Attended
@@ -797,7 +822,7 @@ export const InterviewSupportDashboard: React.FC = () => {
                               Open Job Link
                             </a>
                           )}
-                          {candidate?.whatsapp && (
+                          {!isInterviewContactDetailsHidden() && candidate?.whatsapp && (
                              <a 
                                href={`https://wa.me/${candidate.whatsapp.replace(/\D/g, '')}`}
                                target="_blank" 
@@ -824,23 +849,27 @@ export const InterviewSupportDashboard: React.FC = () => {
                       </div>
                       
                       <div className="flex flex-col items-start md:items-end gap-1 shrink-0">
-                        <div className="flex flex-wrap gap-2">
-                          {recruiter && (
-                            <div className="flex items-center gap-1.5 px-3 py-1 bg-bg-tertiary rounded-xl border border-border-primary">
-                              <div className="w-2 h-2 bg-accent-blue rounded-full" />
-                              <span className="text-[10px] font-bold text-text-primary">Recruiter: {recruiter.display_name}</span>
-                            </div>
-                          )}
-                          {cs && (
-                            <div className="flex items-center gap-1.5 px-3 py-1 bg-bg-tertiary rounded-xl border border-border-primary">
-                              <div className="w-2 h-2 bg-accent-purple rounded-full" />
-                              <span className="text-[10px] font-bold text-text-primary">CS: {cs.display_name}</span>
-                            </div>
-                          )}
-                        </div>
-                        <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mt-2">
-                          WhatsApp: {req.whatsapp_number}
-                        </p>
+                        {!isInterviewStaffIdentitiesHidden() && (
+                          <div className="flex flex-wrap gap-2">
+                            {recruiter && (
+                              <div className="flex items-center gap-1.5 px-3 py-1 bg-bg-tertiary rounded-xl border border-border-primary">
+                                <div className="w-2 h-2 bg-accent-blue rounded-full" />
+                                <span className="text-[10px] font-bold text-text-primary">Recruiter: {recruiter.display_name}</span>
+                              </div>
+                            )}
+                            {cs && (
+                              <div className="flex items-center gap-1.5 px-3 py-1 bg-bg-tertiary rounded-xl border border-border-primary">
+                                <div className="w-2 h-2 bg-accent-purple rounded-full" />
+                                <span className="text-[10px] font-bold text-text-primary">CS: {cs.display_name}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        {!isInterviewContactDetailsHidden() && req.whatsapp_number && (
+                          <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest mt-2">
+                            WhatsApp: {req.whatsapp_number}
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -866,7 +895,7 @@ export const InterviewSupportDashboard: React.FC = () => {
                                   "px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase",
                                   round.status === 'confirmed' ? "bg-accent-green/20 text-accent-green" : "bg-bg-secondary text-text-muted"
                                 )}>
-                                  {round.status}
+                                  {formatSanitizedInterviewStatus(round.status)}
                                 </div>
                               </div>
                               <div className="mb-3">
@@ -878,29 +907,50 @@ export const InterviewSupportDashboard: React.FC = () => {
                               </div>
                               
                               <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-1.5 overflow-hidden">
-                                  <div className={cn(
-                                    "w-5 h-5 rounded-lg flex items-center justify-center border shrink-0",
-                                    !req.proxy_required ? "bg-accent-purple/10 border-accent-purple/20" : "bg-bg-secondary border-border-primary"
-                                  )}>
-                                    <UserIcon className={cn("w-3 h-3", !req.proxy_required ? "text-accent-purple" : "text-text-muted")} />
+                                {!isInterviewStaffIdentitiesHidden() ? (
+                                  <div className="flex items-center gap-1.5 overflow-hidden">
+                                    <div className={cn(
+                                      "w-5 h-5 rounded-lg flex items-center justify-center border shrink-0",
+                                      !req.proxy_required ? "bg-accent-purple/10 border-accent-purple/20" : "bg-bg-secondary border-border-primary"
+                                    )}>
+                                      <UserIcon className={cn("w-3 h-3", !req.proxy_required ? "text-accent-purple" : "text-text-muted")} />
+                                    </div>
+                                    <span className={cn(
+                                      "text-[10px] font-bold truncate",
+                                      !req.proxy_required ? "text-accent-purple" : "text-text-secondary"
+                                    )}>
+                                      {!req.proxy_required ? 'Self Attended' : (proxy?.display_name || 'No Proxy Assigned')}
+                                    </span>
+                                    {req.proxy_required && canAssignProxy && (
+                                      <button
+                                        onClick={() => { setIsRequestModalOpen(false); setProxyAssignmentConfig({ request: req, round }); }}
+                                        className="ml-1 p-1 hover:bg-accent-blue/10 rounded-lg transition-colors group/btn"
+                                        title="Assign Proxy"
+                                      >
+                                        <FileEdit className="w-3 h-3 text-accent-blue opacity-50 group-hover/btn:opacity-100" />
+                                      </button>
+                                    )}
                                   </div>
-                                  <span className={cn(
-                                    "text-[10px] font-bold truncate",
-                                    !req.proxy_required ? "text-accent-purple" : "text-text-secondary"
-                                  )}>
-                                    {!req.proxy_required ? 'Self Attended' : (proxy?.display_name || 'No Proxy Assigned')}
-                                  </span>
-                                  {req.proxy_required && canAssignProxy && (
-                                    <button
-                                      onClick={() => { setIsRequestModalOpen(false); setProxyAssignmentConfig({ request: req, round }); }}
-                                      className="ml-1 p-1 hover:bg-accent-blue/10 rounded-lg transition-colors group/btn"
-                                      title="Assign Proxy"
-                                    >
-                                      <FileEdit className="w-3 h-3 text-accent-blue opacity-50 group-hover/btn:opacity-100" />
-                                    </button>
-                                  )}
-                                </div>
+                                ) : (
+                                  <div className="flex items-center gap-1.5 overflow-hidden">
+                                    {(round.meeting_link || req.meeting_link) ? (
+                                      <a
+                                        href={round.meeting_link || req.meeting_link}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 text-[11px] font-bold text-accent-blue hover:underline"
+                                      >
+                                        <Video className="w-3.5 h-3.5" />
+                                        <span>Meeting Link</span>
+                                        <ExternalLink className="w-3 h-3" />
+                                      </a>
+                                    ) : (
+                                      <span className="text-[10px] font-bold text-text-muted">
+                                        {round.status === 'confirmed' || round.status === 'booked' ? 'Scheduled' : 'Pending Schedule'}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
                                 {round.booking_link_token ? (
                                   <button 
                                     onClick={() => copyBookingLink(round.booking_link_token!)}
@@ -2736,21 +2786,23 @@ const RequestModal: React.FC<{
                 />
               </div>
 
-              <div className="md:col-span-2">
-                <div className="flex items-center gap-3 p-5 bg-bg-tertiary rounded-[20px] border border-border-primary">
-                  <input 
-                    type="checkbox"
-                    id="proxy_required"
-                    checked={formData.proxy_required}
-                    onChange={e => setFormData({...formData, proxy_required: e.target.checked})}
-                    className="w-6 h-6 rounded-lg bg-bg-secondary border-border-primary text-accent-blue focus:ring-accent-blue cursor-pointer"
-                  />
-                  <div>
-                    <label htmlFor="proxy_required" className="text-sm font-black text-text-primary cursor-pointer block">Proxy Support Required</label>
-                    <p className="text-[10px] text-text-muted font-bold">The system automatically searches, assigns and buffers proxies for scheduled times.</p>
+              {!isSimplifiedInterviewDetailsEnabled() && (
+                <div className="md:col-span-2">
+                  <div className="flex items-center gap-3 p-5 bg-bg-tertiary rounded-[20px] border border-border-primary">
+                    <input 
+                      type="checkbox"
+                      id="proxy_required"
+                      checked={formData.proxy_required}
+                      onChange={e => setFormData({...formData, proxy_required: e.target.checked})}
+                      className="w-6 h-6 rounded-lg bg-bg-secondary border-border-primary text-accent-blue focus:ring-accent-blue cursor-pointer"
+                    />
+                    <div>
+                      <label htmlFor="proxy_required" className="text-sm font-black text-text-primary cursor-pointer block">Proxy Support Required</label>
+                      <p className="text-[10px] text-text-muted font-bold">The system automatically searches, assigns and buffers proxies for scheduled times.</p>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
 
             <div className="space-y-4">
@@ -2883,7 +2935,7 @@ const RequestModal: React.FC<{
                     })()}
 
                     {/* Proxy Availability & Leave Status for Round (Hidden from Lead and Sales) */}
-                    {formData.proxy_required && !shouldHideProxyLeaveFromRole(user?.role) && round.interview_date && (() => {
+                    {!isSimplifiedInterviewDetailsEnabled() && formData.proxy_required && !shouldHideProxyLeaveFromRole(user?.role) && round.interview_date && (() => {
                       const proxyTeam = team.filter(isProxyUser);
                       const targetDate = round.interview_date;
 
@@ -2995,7 +3047,7 @@ const RequestModal: React.FC<{
                     })()}
                   </div>
                 ))}
-                {formData.proxy_required && multiRoundAssignment.roundAssignments.some(ra => ra.bestProxy) && !assignmentResult.errors?.length && (
+                {!isSimplifiedInterviewDetailsEnabled() && formData.proxy_required && multiRoundAssignment.roundAssignments.some(ra => ra.bestProxy) && !assignmentResult.errors?.length && (
                   <div className="space-y-4 mt-4">
                     <label className="text-[10px] font-black text-text-muted uppercase tracking-widest px-1">Selected Allocations</label>
                     {multiRoundAssignment.roundAssignments.map((ra, idx) => {
@@ -3035,7 +3087,7 @@ const RequestModal: React.FC<{
                   </div>
                 )}
 
-                {formData.proxy_required && assignmentResult.errors && assignmentResult.errors.length > 0 && (
+                {!isSimplifiedInterviewDetailsEnabled() && formData.proxy_required && assignmentResult.errors && assignmentResult.errors.length > 0 && (
                   <div className="p-5 bg-rose-500/10 border border-rose-500/20 rounded-3xl flex gap-3 items-start mt-4">
                     <AlertCircle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
                     <div>

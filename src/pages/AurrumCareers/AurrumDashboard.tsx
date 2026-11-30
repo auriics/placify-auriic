@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { isPaymentsRevenueDisabled } from '../../lib/featureFlags';
+import { isPaymentsRevenueDisabled, isInterviewProxyTerminologyHidden } from '../../lib/featureFlags';
 import {
   Users,
   TrendingUp,
@@ -353,14 +353,16 @@ export const AurrumDashboard: React.FC = () => {
               <Video className="w-5 h-5 text-purple-400" />
             </div>
             <h3 className="text-lg font-black text-text-primary mt-2">
-              Interview Support & Proxy
+              {isInterviewProxyTerminologyHidden() ? 'Candidate Interviews' : 'Interview Support & Proxy'}
             </h3>
             <p className="text-xs text-text-secondary mt-1">
-              Manage Interview Support bookings, current interviews, proxy availability, and assignments.
+              {isInterviewProxyTerminologyHidden()
+                ? 'Manage candidate interview bookings, current rounds, and upcoming schedules.'
+                : 'Manage Interview Support bookings, current interviews, proxy availability, and assignments.'}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-border-primary flex items-center justify-between text-xs font-bold text-purple-400">
-            <span>Open Interview Support</span>
+            <span>{isInterviewProxyTerminologyHidden() ? 'Open Candidate Interviews' : 'Open Interview Support'}</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </div>
         </a>

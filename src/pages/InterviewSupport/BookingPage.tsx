@@ -41,6 +41,7 @@ import { InterviewTimeDisplay } from '../../components/InterviewTimeDisplay';
 import { syncInterviewRoundToGoogleCalendar } from '../../services/calendarService';
 import { findBestProxyForWindow, isProxyUser, resolveBestSlotForBooking, validateInterviewTimeWindow, INTERVIEW_SCHEDULING_WINDOW_MESSAGE } from '../../services/interviewService';
 import { isDateOfficeClosedSync } from '../../services/holidayService';
+import { isInterviewProxyTerminologyHidden, isInterviewStaffIdentitiesHidden } from '../../lib/featureFlags';
 
 const DetailCard: React.FC<{ label: string; value: string | undefined; icon: any }> = ({ label, value, icon: Icon }) => (
   <div className="flex items-center gap-5 p-5 bg-bg-tertiary rounded-[24px] border border-border-primary shadow-sm hover:border-accent-blue/30 transition-all">
@@ -738,10 +739,12 @@ export const BookingPage: React.FC = () => {
             {isAcknowledgeSuccess 
               ? "You have acknowledged the interview details. Your recruiter has been notified."
               : isSupportOnly
-                ? "Your Interview Support request has been successfully created and your technical round's proxy slot is reserved. Our expert Proxy Team is automatically assigned!"
+                ? isInterviewProxyTerminologyHidden()
+                  ? "Your Interview Support request has been successfully created and your technical round slot is reserved."
+                  : "Your Interview Support request has been successfully created and your technical round's proxy slot is reserved. Our expert Proxy Team is automatically assigned!"
                 : "Your interview has been successfully scheduled. You'll receive a confirmation email with all the details shortly."}
           </p>
-          {!isAcknowledgeSuccess && assignedProxyName && (
+          {!isAcknowledgeSuccess && assignedProxyName && !isInterviewStaffIdentitiesHidden() && (
             <div className="mt-10 pt-10 border-t border-border-primary">
               <p className="text-[10px] font-black text-text-muted uppercase tracking-[0.3em]">Selected Allocation</p>
               <p className="text-sm font-bold text-text-primary mt-2">{assignedProxyName}</p>
@@ -1110,7 +1113,7 @@ export const BookingPage: React.FC = () => {
                   <div className="p-6 bg-bg-tertiary/50 rounded-[32px] border border-border-primary/50 space-y-3">
                     <div className="flex items-center gap-2 text-xs font-bold text-text-secondary">
                       <CheckCircle2 className="w-4 h-4 text-accent-green" />
-                      Automatic Proxy Assignment
+                      {isInterviewProxyTerminologyHidden() ? "Automatic Schedule Assignment" : "Automatic Proxy Assignment"}
                     </div>
                     <div className="flex items-center gap-2 text-xs font-bold text-text-secondary">
                       <CheckCircle2 className="w-4 h-4 text-accent-green" />
@@ -1118,7 +1121,7 @@ export const BookingPage: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2 text-xs font-bold text-text-secondary">
                       <CheckCircle2 className="w-4 h-4 text-accent-green" />
-                      Assigned to expert Proxy Team
+                      {isInterviewProxyTerminologyHidden() ? "Assigned to Interview Specialist Team" : "Assigned to expert Proxy Team"}
                     </div>
                   </div>
 
@@ -1248,7 +1251,7 @@ export const BookingPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2 text-xs font-bold text-text-secondary">
                     <CheckCircle2 className="w-4 h-4 text-accent-green" />
-                    Proxy Allocation Confirmed
+                    {isInterviewProxyTerminologyHidden() ? "Interview Specialist Confirmed" : "Proxy Allocation Confirmed"}
                   </div>
                   <div className="flex items-center gap-2 text-xs font-bold text-text-secondary">
                     <CheckCircle2 className="w-4 h-4 text-accent-green" />

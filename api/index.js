@@ -62,6 +62,27 @@ var isStageDisabled = (stageKey) => {
   if (stageKey === "application_tracking" && isAppTrackingStageDisabled()) return true;
   return false;
 };
+var isInterviewProxySupportDisabled = () => {
+  return parseBool(getEnvVar("DISABLE_INTERVIEW_PROXY_SUPPORT"));
+};
+var isProxyCentralAuriicDisabled = () => {
+  return isInterviewProxySupportDisabled() || parseBool(getEnvVar("DISABLE_PROXY_CENTRAL_AURIIC"));
+};
+var isProxyCentralAurrumDisabled = () => {
+  return isInterviewProxySupportDisabled() || parseBool(getEnvVar("DISABLE_PROXY_CENTRAL_AURRUM_CAREERS"));
+};
+var isInterviewProxyTerminologyHidden = () => {
+  return isInterviewProxySupportDisabled() || parseBool(getEnvVar("HIDE_INTERVIEW_PROXY_TERMINOLOGY"));
+};
+var isInterviewStaffIdentitiesHidden = () => {
+  return isInterviewProxySupportDisabled() || parseBool(getEnvVar("HIDE_INTERVIEW_SUPPORT_STAFF_IDENTITIES"));
+};
+var isInterviewContactDetailsHidden = () => {
+  return isInterviewProxySupportDisabled() || parseBool(getEnvVar("HIDE_INTERVIEW_SUPPORT_CONTACT_DETAILS"));
+};
+var isSimplifiedInterviewDetailsEnabled = () => {
+  return isInterviewProxySupportDisabled() || parseBool(getEnvVar("ENABLE_SIMPLIFIED_INTERVIEW_DETAILS"));
+};
 
 // server.ts
 import cron from "node-cron";
@@ -2616,7 +2637,14 @@ app.get("/api/feature-flags", (req, res) => {
     DISABLE_COMPLETED_STAGE: isCompletedStageDisabled(),
     DISABLE_PAYMENTS_REVENUE: isPaymentsRevenueDisabled(),
     DISABLE_PIPELINE_APP_TRACKING: isPipelineAppTrackingDisabled(),
-    DISABLE_AURRUM_CAREERS_FOR_RAJ: isAurrumDisabledForRaj()
+    DISABLE_AURRUM_CAREERS_FOR_RAJ: isAurrumDisabledForRaj(),
+    DISABLE_INTERVIEW_PROXY_SUPPORT: isInterviewProxySupportDisabled(),
+    DISABLE_PROXY_CENTRAL_AURIIC: isProxyCentralAuriicDisabled(),
+    DISABLE_PROXY_CENTRAL_AURRUM_CAREERS: isProxyCentralAurrumDisabled(),
+    HIDE_INTERVIEW_PROXY_TERMINOLOGY: isInterviewProxyTerminologyHidden(),
+    HIDE_INTERVIEW_SUPPORT_STAFF_IDENTITIES: isInterviewStaffIdentitiesHidden(),
+    HIDE_INTERVIEW_SUPPORT_CONTACT_DETAILS: isInterviewContactDetailsHidden(),
+    ENABLE_SIMPLIFIED_INTERVIEW_DETAILS: isSimplifiedInterviewDetailsEnabled()
   });
 });
 app.set("trust proxy", true);
