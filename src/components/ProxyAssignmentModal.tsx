@@ -9,6 +9,7 @@ import { syncInterviewRoundToGoogleCalendar, checkProxyAvailability } from '../s
 import { findBestProxyForWindow, isProxyUser, resolveEffectiveProxySelection, getProxyLeaveStatusForDate, shouldHideProxyLeaveFromRole, hasActiveOrFutureLeave, validateInterviewTimeWindow, INTERVIEW_SCHEDULING_WINDOW_MESSAGE } from '../services/interviewService';
 import { isDateOfficeClosedSync } from '../services/holidayService';
 import { isUserOnLeaveDuring, formatLeavePeriod, getEasternDate, cn } from '../lib/utils';
+import { isInterviewProxyTerminologyHidden, sanitizeRoundLabel, getSchedulingWindowMessage } from '../lib/featureFlags';
 import { db } from '../firebase';
 import { collection, addDoc } from 'firebase/firestore';
 import { TimeSlotSelector } from './TimeSlotSelector';
@@ -320,8 +321,12 @@ export const ProxyAssignmentModal: React.FC<ProxyAssignmentModalProps> = ({
           <div className="flex items-center justify-between mb-6 sm:mb-8">
             <div>
               <span className="text-[10px] font-black text-accent-blue uppercase tracking-[0.3em]">Coordination</span>
-              <h2 className="text-2xl sm:text-3xl font-black text-text-primary tracking-tight mt-1">Reassign Proxy</h2>
-              <p className="text-xs font-bold text-text-muted mt-1 sm:mt-2">Round: {round.round_label}</p>
+              <h2 className="text-2xl sm:text-3xl font-black text-text-primary tracking-tight mt-1">
+                {isInterviewProxyTerminologyHidden() ? 'Assign Specialist' : (round.proxy_user_id ? 'Reassign Proxy' : 'Assign Proxy')}
+              </h2>
+              <p className="text-xs font-bold text-text-muted mt-1 sm:mt-2">
+                {isInterviewProxyTerminologyHidden() ? `Session: ${sanitizeRoundLabel(round.round_label)}` : `Round: ${round.round_label}`}
+              </p>
             </div>
             <button onClick={onClose} className="p-2 sm:p-3 hover:bg-bg-tertiary rounded-2xl transition-colors">
               <X className="w-5 sm:w-6 h-5 sm:h-6 text-text-muted" />
@@ -337,7 +342,7 @@ export const ProxyAssignmentModal: React.FC<ProxyAssignmentModalProps> = ({
                   PERMITTED WINDOW (EST)
                 </span>
                 <p className="text-[11px] font-black text-emerald-300 mt-1 leading-snug">
-                  {INTERVIEW_SCHEDULING_WINDOW_MESSAGE}
+                  {getSchedulingWindowMessage()}
                 </p>
               </div>
             </div>
@@ -354,7 +359,9 @@ export const ProxyAssignmentModal: React.FC<ProxyAssignmentModalProps> = ({
               </div>
 
               <div className="space-y-1">
-                <span className="text-[9px] font-black text-text-muted uppercase tracking-wider block">Interview Date</span>
+                <span className="text-[9px] font-black text-text-muted uppercase tracking-wider block">
+                  {isInterviewProxyTerminologyHidden() ? 'Session Date' : 'Interview Date'}
+                </span>
                 <input 
                   type="date"
                   value={date}
@@ -435,13 +442,15 @@ export const ProxyAssignmentModal: React.FC<ProxyAssignmentModalProps> = ({
                 )}
 
                 <div className="space-y-1">
-                  <span className="text-[9px] font-black text-text-muted uppercase tracking-wider block">Choose Proxy Member</span>
+                  <span className="text-[9px] font-black text-text-muted uppercase tracking-wider block">
+                    {isInterviewProxyTerminologyHidden() ? 'Choose Specialist' : 'Choose Proxy Member'}
+                  </span>
                   <select
                     value={selectedProxyId}
                     onChange={e => setExplicitProxyId(e.target.value || null)}
                     className="w-full bg-bg-secondary border border-border-primary rounded-xl text-xs p-2 font-bold text-text-primary focus:ring-1 focus:ring-accent-blue"
                   >
-                    <option value="">-- Select Proxy --</option>
+                    <option value="">{isInterviewProxyTerminologyHidden() ? '-- Select Specialist --' : '-- Select Proxy --'}</option>
                     {team.filter(isProxyUser).map(p => {
                       const leaveInfo = getProxyLeaveStatusForDate(p, date || getEasternDate(), startTime, endTime);
                       const isDateClosed = !isAurrum && isDateOfficeClosedSync(date).isClosed;
@@ -512,7 +521,7 @@ export const ProxyAssignmentModal: React.FC<ProxyAssignmentModalProps> = ({
                   <div>
                     <p className="text-xs font-black text-accent-red">Scheduling Conflict Detected</p>
                     <p className="text-[10px] text-text-secondary mt-1 leading-relaxed">
-                      This proxy is already assigned to another interview or has a manual block during this time window (including 15m buffers).
+                      {isInterviewProxyTerminologyHidden() ? 'This specialist is already assigned to another session or has a manual block during this time window (including 15m buffers).' : 'This proxy is already assigned to another interview or has a manual block during this time window (including 15m buffers).'}
                     </p>
                   </div>
                 </div>
@@ -543,7 +552,11 @@ export const ProxyAssignmentModal: React.FC<ProxyAssignmentModalProps> = ({
                            return `${format(startTime)} EST to ${format(endTime)} EST`;
                         })()}</p>
                         <p>⏳ Buffer: 15m Pre/Post</p>
-                    <p>⚡ Workload: Lowest current workload ({allRounds.filter(r => String(r.proxy_user_id) === String(selectedProxyId) && ['confirmed','live'].includes(r.status)).length} active interviews)</p>
+                    <p>
+                      {isInterviewProxyTerminologyHidden()
+                        ? `⚡ Workload: Lowest current workload (${allRounds.filter(r => String(r.proxy_user_id) === String(selectedProxyId) && ['confirmed','live'].includes(r.status)).length} active sessions)`
+                        : `⚡ Workload: Lowest current workload (${allRounds.filter(r => String(r.proxy_user_id) === String(selectedProxyId) && ['confirmed','live'].includes(r.status)).length} active interviews)`}
+                    </p>
                     
                     {/* Real-time Calendar Status */}
                     <div className="mt-2 pt-2 border-t border-border-primary/30">

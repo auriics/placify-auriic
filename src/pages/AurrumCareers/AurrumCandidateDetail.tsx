@@ -1,4 +1,9 @@
-import { isPaymentsRevenueDisabled } from '../../lib/featureFlags';
+import { 
+  isPaymentsRevenueDisabled, 
+  isInterviewProxyTerminologyHidden,
+  isInterviewActivityLogHidden,
+  isInterviewRelatedActivityLog
+} from '../../lib/featureFlags';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
@@ -275,15 +280,20 @@ export const AurrumCandidateDetail: React.FC = () => {
     return interviewRounds.filter(round => reqIds.has(round.request_id));
   }, [candidateInterviews, interviewRounds]);
 
+  const visibleActivityLogs = useMemo(() => {
+    if (!isInterviewActivityLogHidden()) return activityLogs;
+    return activityLogs.filter(log => !isInterviewRelatedActivityLog(log.action, log.details, log.type));
+  }, [activityLogs]);
+
   const filteredActivityLogs = useMemo(() => {
     const q = activitySearch.toLowerCase().trim();
-    if (!q) return activityLogs;
-    return activityLogs.filter(
+    if (!q) return visibleActivityLogs;
+    return visibleActivityLogs.filter(
       log =>
         (log.action || '').toLowerCase().includes(q) ||
         (log.details || '').toLowerCase().includes(q)
     );
-  }, [activityLogs, activitySearch]);
+  }, [visibleActivityLogs, activitySearch]);
 
   const resolveUserName = (uid?: string | number | null) => {
     if (!uid) return 'System';
@@ -637,7 +647,7 @@ export const AurrumCandidateDetail: React.FC = () => {
       <AurrumFlowHeader
         activeStep={currentStage === 'sales' ? 'sales' : 'candidates'}
         title={`${candidate.full_name} — Candidate Dashboard`}
-        subtitle="Complete candidate journey, status, progress, interviews, and activity log in one place."
+        subtitle={isInterviewProxyTerminologyHidden() ? "Complete candidate journey, status, progress, and activity log in one place." : "Complete candidate journey, status, progress, interviews, and activity log in one place."}
         actions={
           allAurrumCandidates.length > 1 ? (
             <div className="flex items-center gap-2 bg-bg-secondary border border-border-primary rounded-xl px-3 py-1.5">
@@ -686,16 +696,18 @@ export const AurrumCandidateDetail: React.FC = () => {
               <TrendingUp className="w-3.5 h-3.5 text-amber-500" />
               Sales Pipeline
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                window.location.hash = '#aurrum-interviews';
-              }}
-              className="px-3.5 py-2 rounded-xl bg-bg-tertiary border border-border-primary text-xs font-bold text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1.5 cursor-pointer"
-            >
-              <Video className="w-3.5 h-3.5 text-purple-500" />
-              Interview Support
-            </button>
+            {!isInterviewProxyTerminologyHidden() && (
+              <button
+                type="button"
+                onClick={() => {
+                  window.location.hash = '#aurrum-interviews';
+                }}
+                className="px-3.5 py-2 rounded-xl bg-bg-tertiary border border-border-primary text-xs font-bold text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <Video className="w-3.5 h-3.5 text-purple-500" />
+                Interview Support
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -807,17 +819,19 @@ export const AurrumCandidateDetail: React.FC = () => {
                 Mark Converted
               </button>
             )}
-            <button
-              type="button"
-              onClick={async () => {
-                await handleStageChange('interview_support');
-                window.location.hash = '#aurrum-interviews';
-              }}
-              className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-lg shadow-purple-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <Video className="w-3.5 h-3.5" />
-              Send to Interview Support
-            </button>
+            {!isInterviewProxyTerminologyHidden() && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await handleStageChange('interview_support');
+                  window.location.hash = '#aurrum-interviews';
+                }}
+                className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-lg shadow-purple-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
+              >
+                <Video className="w-3.5 h-3.5" />
+                Send to Interview Support
+              </button>
+            )}
           </div>
         </div>
 
@@ -854,7 +868,7 @@ export const AurrumCandidateDetail: React.FC = () => {
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: isCurrent ? '#fff' : st.color }}
                   />
-                  <span className="truncate">{st.label}</span>
+                  <span className="truncate">{isInterviewProxyTerminologyHidden() && st.value === 'interview_support' ? '4. In Pipeline' : st.label}</span>
                 </button>
               );
             })}
@@ -863,26 +877,28 @@ export const AurrumCandidateDetail: React.FC = () => {
       </div>
 
       {/* Candidate KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div
-          onClick={() => setActiveTab('interviews')}
-          className="bg-bg-secondary border border-border-primary hover:border-purple-500/40 rounded-2xl p-4 cursor-pointer transition-all"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase tracking-widest text-text-muted">
-              Interviews & Rounds
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center">
-              <Video className="w-4 h-4" />
+      <div className={cn("grid grid-cols-1 gap-4", isInterviewProxyTerminologyHidden() ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
+        {!isInterviewProxyTerminologyHidden() && (
+          <div
+            onClick={() => setActiveTab('interviews')}
+            className="bg-bg-secondary border border-border-primary hover:border-purple-500/40 rounded-2xl p-4 cursor-pointer transition-all"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-black uppercase tracking-widest text-text-muted">
+                Interviews & Rounds
+              </span>
+              <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center">
+                <Video className="w-4 h-4" />
+              </div>
             </div>
+            <p className="text-2xl font-black text-text-primary mt-2">
+              {candidateInterviews.length}
+            </p>
+            <p className="text-[11px] text-purple-400 font-semibold mt-0.5">
+              {candidateRounds.length} scheduled round(s)
+            </p>
           </div>
-          <p className="text-2xl font-black text-text-primary mt-2">
-            {candidateInterviews.length}
-          </p>
-          <p className="text-[11px] text-purple-400 font-semibold mt-0.5">
-            {candidateRounds.length} scheduled round(s)
-          </p>
-        </div>
+        )}
 
         <div className="bg-bg-secondary border border-border-primary rounded-2xl p-4">
           <div className="flex items-center justify-between">
@@ -913,7 +929,7 @@ export const AurrumCandidateDetail: React.FC = () => {
               <Activity className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-black text-text-primary mt-2">{activityLogs.length}</p>
+          <p className="text-2xl font-black text-text-primary mt-2">{visibleActivityLogs.length}</p>
           <p className="text-[11px] text-text-secondary mt-0.5">
             {pendingFollowUpsCount} pending follow-up(s)
           </p>
@@ -928,14 +944,14 @@ export const AurrumCandidateDetail: React.FC = () => {
             label: 'Candidate Journey Dashboard',
             icon: LayoutDashboard,
           },
-          {
+          ...(!isInterviewProxyTerminologyHidden() ? [{
             id: 'interviews' as const,
             label: `Interviews & Rounds (${candidateInterviews.length})`,
             icon: Video,
-          },
+          }] : []),
           {
             id: 'activities' as const,
-            label: `Activities & Updates (${activityLogs.length})`,
+            label: `Activities & Updates (${visibleActivityLogs.length})`,
             icon: History,
           },
           {
@@ -1146,7 +1162,7 @@ export const AurrumCandidateDetail: React.FC = () => {
       )}
 
       {/* TAB: INTERVIEWS & ROUNDS */}
-      {activeTab === 'interviews' && (
+      {!isInterviewProxyTerminologyHidden() && activeTab === 'interviews' && (
         <div className="bg-bg-secondary border border-border-primary rounded-3xl p-6 shadow-sm space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -1270,7 +1286,7 @@ export const AurrumCandidateDetail: React.FC = () => {
             <div>
               <h2 className="text-lg font-black text-text-primary flex items-center gap-2">
                 <History className="w-5 h-5 text-amber-500" />
-                Complete Candidate Activity & Progress Log ({activityLogs.length})
+                Complete Candidate Activity & Progress Log ({visibleActivityLogs.length})
               </h2>
               <p className="text-xs text-text-secondary mt-0.5">
                 Record progress updates, notes, or milestones and review every historical action for{' '}
@@ -1375,7 +1391,7 @@ export const AurrumCandidateDetail: React.FC = () => {
                     onClick={() => setActiveTab('activities')}
                     className="text-xs font-bold text-accent-blue hover:underline flex items-center gap-1 cursor-pointer"
                   >
-                    View All Updates ({activityLogs.length})
+                    View All Updates ({visibleActivityLogs.length})
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -1835,55 +1851,57 @@ export const AurrumCandidateDetail: React.FC = () => {
             </div>
 
             {/* Interview Support Card */}
-            <div className="bg-bg-secondary border border-border-primary rounded-3xl p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-black text-text-primary flex items-center gap-2">
-                  <Video className="w-4 h-4 text-purple-500" />
-                  Interview Support
-                </h2>
-                <span className="px-2 py-0.5 rounded-lg bg-purple-500/10 text-purple-500 text-[10px] font-black">
-                  {candidateInterviews.length}
-                </span>
-              </div>
-
-              {candidateInterviews.length > 0 ? (
-                <div className="space-y-2.5 max-h-60 overflow-y-auto custom-scrollbar pr-1">
-                  {candidateInterviews.map(req => (
-                    <div
-                      key={req.id}
-                      className="p-3 bg-bg-tertiary rounded-xl border border-border-primary space-y-1"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-text-primary truncate">
-                          {req.company_name || 'Company'}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-500 text-[10px] font-bold uppercase">
-                          {req.overall_status}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-text-secondary truncate">
-                        {req.job_title || 'Role'} • {req.interview_type || 'Interview'}
-                      </p>
-                    </div>
-                  ))}
+            {!isInterviewProxyTerminologyHidden() && (
+              <div className="bg-bg-secondary border border-border-primary rounded-3xl p-6 shadow-sm space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-black text-text-primary flex items-center gap-2">
+                    <Video className="w-4 h-4 text-purple-500" />
+                    Interview Support
+                  </h2>
+                  <span className="px-2 py-0.5 rounded-lg bg-purple-500/10 text-purple-500 text-[10px] font-black">
+                    {candidateInterviews.length}
+                  </span>
                 </div>
-              ) : (
-                <p className="text-xs text-text-secondary">
-                  No Interview Support bookings linked to this candidate yet.
-                </p>
-              )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.hash = '#aurrum-interviews';
-                }}
-                className="w-full py-2.5 px-4 bg-purple-500/10 hover:bg-purple-500/20 text-purple-500 border border-purple-500/25 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Video className="w-4 h-4" />
-                Open Aurrum Interview Support
-              </button>
-            </div>
+                {candidateInterviews.length > 0 ? (
+                  <div className="space-y-2.5 max-h-60 overflow-y-auto custom-scrollbar pr-1">
+                    {candidateInterviews.map(req => (
+                      <div
+                        key={req.id}
+                        className="p-3 bg-bg-tertiary rounded-xl border border-border-primary space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-text-primary truncate">
+                            {req.company_name || 'Company'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-500 text-[10px] font-bold uppercase">
+                            {req.overall_status}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-text-secondary truncate">
+                          {req.job_title || 'Role'} • {req.interview_type || 'Interview'}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-text-secondary">
+                    No Interview Support bookings linked to this candidate yet.
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.location.hash = '#aurrum-interviews';
+                  }}
+                  className="w-full py-2.5 px-4 bg-purple-500/10 hover:bg-purple-500/20 text-purple-500 border border-purple-500/25 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Video className="w-4 h-4" />
+                  Open Aurrum Interview Support
+                </button>
+              </div>
+            )}
 
             {/* Activity Timeline */}
             <div className="bg-bg-secondary border border-border-primary rounded-3xl p-6 shadow-sm space-y-4">
@@ -1900,9 +1918,9 @@ export const AurrumCandidateDetail: React.FC = () => {
                   Full Log
                 </button>
               </div>
-              {activityLogs.length > 0 ? (
+              {visibleActivityLogs.length > 0 ? (
                 <div className="space-y-3 max-h-80 overflow-y-auto custom-scrollbar pr-1">
-                  {activityLogs.slice(0, 15).map(log => (
+                  {visibleActivityLogs.slice(0, 15).map(log => (
                     <div
                       key={log.id}
                       className="p-3 bg-bg-tertiary/60 rounded-xl border border-border-primary space-y-1"

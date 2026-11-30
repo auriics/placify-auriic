@@ -7,7 +7,7 @@ import { FreeTrialBadge } from '../components/FreeTrialBadge';
 import { STAGES, DEFAULT_CANDIDATE_FLAGS, normalizeCandidateFlags, normalizeCandidateStage } from '../constants';
 import { InterviewTimeDisplay } from '../components/InterviewTimeDisplay';
 import { formatInterviewSlotRange } from '../lib/utils';
-import { isStageDisabled, isPaymentsRevenueDisabled } from '../lib/featureFlags';
+import { isStageDisabled, isPaymentsRevenueDisabled, isInterviewProxyTerminologyHidden, sanitizeRoundLabel } from '../lib/featureFlags';
 import { 
   TrendingUp, 
   CheckCircle2, 
@@ -370,7 +370,7 @@ export const CandidateDashboard: React.FC = () => {
             )}
           >
             <Video className="w-4 h-4" />
-            Interviews
+            {isInterviewProxyTerminologyHidden() ? 'Discussions' : 'Interviews'}
           </button>
         </div>
       </div>
@@ -396,7 +396,9 @@ export const CandidateDashboard: React.FC = () => {
                     <div className="w-8 h-8 rounded-lg bg-accent-purple/10 flex items-center justify-center">
                       <Video className="w-4 h-4 text-accent-purple" />
                     </div>
-                    <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Interviews</span>
+                    <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest">
+                      {isInterviewProxyTerminologyHidden() ? 'Discussions' : 'Interviews'}
+                    </span>
                   </div>
                   <p className="text-2xl font-black text-text-primary">{interviews.length}</p>
                 </div>
@@ -439,7 +441,9 @@ export const CandidateDashboard: React.FC = () => {
                 <div className="bg-accent-blue/5 border border-accent-blue/20 rounded-3xl p-5 sm:p-8 shadow-sm relative overflow-hidden">
                   <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div>
-                      <span className="px-2 py-0.5 bg-accent-blue text-white text-[10px] font-bold rounded uppercase tracking-wider mb-3 inline-block">Upcoming Interview</span>
+                      <span className="px-2 py-0.5 bg-accent-blue text-white text-[10px] font-bold rounded uppercase tracking-wider mb-3 inline-block">
+                        {isInterviewProxyTerminologyHidden() ? 'Upcoming Session' : 'Upcoming Interview'}
+                      </span>
                       <h4 className="text-xl sm:text-2xl font-black text-text-primary">{upcomingInterviews[0].interview_company_name || upcomingInterviews[0].company_name}</h4>
                       <p className="text-accent-blue font-bold mt-1">{upcomingInterviews[0].job_title}</p>
                     </div>
@@ -487,10 +491,12 @@ export const CandidateDashboard: React.FC = () => {
                 </h3>
                 <div className="space-y-3">
                   <button 
-                    onClick={() => { setSupportType('Mock Interview'); setIsSupportModalOpen(true); }}
+                    onClick={() => { setSupportType(isInterviewProxyTerminologyHidden() ? 'Discussion' : 'Mock Interview'); setIsSupportModalOpen(true); }}
                     className="w-full p-4 text-left bg-bg-tertiary hover:bg-accent-blue/5 rounded-2xl border border-border-primary hover:border-accent-blue/30 transition-all flex items-center justify-between group"
                   >
-                    <span className="text-sm font-bold text-text-primary group-hover:text-accent-blue">Request Mock Interview</span>
+                    <span className="text-sm font-bold text-text-primary group-hover:text-accent-blue">
+                      {isInterviewProxyTerminologyHidden() ? 'Request Discussion' : 'Request Mock Interview'}
+                    </span>
                     <ChevronRight className="w-4 h-4 text-text-muted group-hover:text-accent-blue" />
                   </button>
                   <button 
@@ -582,7 +588,9 @@ export const CandidateDashboard: React.FC = () => {
 
         {activeTab === 'interviews' && (
           <div className="bg-bg-secondary border border-border-primary rounded-3xl p-5 sm:p-8 shadow-sm">
-            <h3 className="text-2xl font-black text-text-primary mb-8">Interview Schedule</h3>
+            <h3 className="text-2xl font-black text-text-primary mb-8">
+              {isInterviewProxyTerminologyHidden() ? 'Session Schedule' : 'Interview Schedule'}
+            </h3>
             <div className="space-y-6">
               {interviews.map((interview) => {
                 const rounds = interviewRounds.filter(r => r.request_id === interview.id);
@@ -607,7 +615,9 @@ export const CandidateDashboard: React.FC = () => {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="space-y-4">
-                            <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Round Details</p>
+                            <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest">
+                              {isInterviewProxyTerminologyHidden() ? 'Session Details' : 'Round Details'}
+                            </p>
                             {rounds.length > 0 ? rounds.map((round) => (
                               <div key={round.id} className="p-4 bg-bg-secondary rounded-2xl border border-border-primary/50 flex items-center justify-between">
                                 <div className="flex items-center gap-4">
@@ -615,7 +625,9 @@ export const CandidateDashboard: React.FC = () => {
                                     <Clock className="w-5 h-5 text-accent-purple" />
                                   </div>
                                   <div>
-                                    <p className="text-sm font-bold text-text-primary">{round.round_label}</p>
+                                    <p className="text-sm font-bold text-text-primary">
+                                      {isInterviewProxyTerminologyHidden() ? sanitizeRoundLabel(round.round_label) : round.round_label}
+                                    </p>
                                     <div className="mt-1">
                                       <InterviewTimeDisplay
                                         startTime={round.booked_slot_time || round.interview_date}
@@ -628,7 +640,9 @@ export const CandidateDashboard: React.FC = () => {
                                 <span className="text-[10px] font-bold text-accent-purple">{round.status}</span>
                               </div>
                             )) : (
-                              <p className="text-xs text-text-muted italic">No rounds scheduled yet.</p>
+                              <p className="text-xs text-text-muted italic">
+                                {isInterviewProxyTerminologyHidden() ? 'No sessions scheduled yet.' : 'No rounds scheduled yet.'}
+                              </p>
                             )}
                           </div>
                           <div className="space-y-4">
@@ -657,7 +671,9 @@ export const CandidateDashboard: React.FC = () => {
                 );
               })}
               {interviews.length === 0 && (
-                <div className="py-20 text-center text-text-muted italic">No interviews scheduled yet.</div>
+                <div className="py-20 text-center text-text-muted italic">
+                  {isInterviewProxyTerminologyHidden() ? 'No sessions scheduled yet.' : 'No interviews scheduled yet.'}
+                </div>
               )}
             </div>
           </div>

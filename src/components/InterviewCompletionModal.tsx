@@ -458,13 +458,13 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
                   onChange={e => setRoundLabel(e.target.value)}
                   className="w-full p-2.5 text-xs bg-bg-secondary rounded-xl border border-border-primary text-text-primary focus:outline-none focus:border-accent-blue"
                 >
-                  <option value="Screening Round">Screening Round</option>
-                  <option value="Technical Round 1">Technical Round 1</option>
-                  <option value="Technical Round 2">Technical Round 2</option>
+                  <option value="Screening Round">{isInterviewProxyTerminologyHidden() ? 'Screening Session' : 'Screening Round'}</option>
+                  <option value="Technical Round 1">{isInterviewProxyTerminologyHidden() ? 'Technical Part 1' : 'Technical Round 1'}</option>
+                  <option value="Technical Round 2">{isInterviewProxyTerminologyHidden() ? 'Technical Part 2' : 'Technical Round 2'}</option>
                   <option value="System Design">System Design</option>
-                  <option value="Managerial Round">Managerial Round</option>
+                  <option value="Managerial Round">{isInterviewProxyTerminologyHidden() ? 'Managerial Discussion' : 'Managerial Round'}</option>
                   <option value="HR / Culture Fit">HR / Culture Fit</option>
-                  <option value="Final Round">Final Round</option>
+                  <option value="Final Round">{isInterviewProxyTerminologyHidden() ? 'Final Session' : 'Final Round'}</option>
                   <option value="Client Interview">{isInterviewProxyTerminologyHidden() ? 'Client Discussion' : 'Client Interview'}</option>
                 </select>
               </div>

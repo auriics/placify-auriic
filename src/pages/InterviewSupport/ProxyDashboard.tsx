@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { isAurrumRestrictedForUser, isProxyCentralAuriicDisabled, isInterviewActionButtonsHidden } from '../../lib/featureFlags';
+import { isAurrumRestrictedForUser, isProxyCentralAuriicDisabled, isInterviewActionButtonsHidden, isInterviewProxyTerminologyHidden, getSchedulingWindowMessage } from '../../lib/featureFlags';
 import { isAurrumRole } from '../../types';
 import { GoogleAuthProvider, linkWithPopup, signInWithPopup } from 'firebase/auth';
 import { auth, db } from '../../firebase';
@@ -1291,7 +1291,9 @@ export const ProxyDashboard: React.FC = () => {
           {assignments.length === 0 && (
             <div className="col-span-full py-12 flex flex-col items-center justify-center bg-bg-secondary rounded-[40px] border border-dashed border-border-primary opacity-50">
               <CalendarIcon className="w-12 h-12 text-text-muted mb-4" />
-              <p className="text-sm font-bold text-text-muted">No {activeTab} interview assignments found</p>
+              <p className="text-sm font-bold text-text-muted">
+                {isInterviewProxyTerminologyHidden() ? `No ${activeTab} assignments found` : `No ${activeTab} interview assignments found`}
+              </p>
             </div>
           )}
         </div>
@@ -1843,13 +1845,15 @@ const DirectScheduleModal: React.FC<{
                   PERMITTED WINDOW (EST)
                 </span>
                 <p className="text-[11px] font-black text-emerald-300 mt-1 leading-snug">
-                  {INTERVIEW_SCHEDULING_WINDOW_MESSAGE}
+                  {getSchedulingWindowMessage()}
                 </p>
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-text-muted uppercase tracking-widest px-1">Interview Date & Time</label>
+              <label className="text-[10px] font-black text-text-muted uppercase tracking-widest px-1">
+                {isInterviewProxyTerminologyHidden() ? 'Session Date & Time' : 'Interview Date & Time'}
+              </label>
               <input 
                 type="datetime-local" 
                 value={date}

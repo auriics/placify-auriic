@@ -31,6 +31,8 @@ import {
   isAurrumRestrictedForUser,
   isInterviewStaffIdentitiesHidden,
   isInterviewProxyTerminologyHidden,
+  isInterviewActivityLogHidden,
+  isInterviewRelatedActivityLog,
   formatSanitizedInterviewStatus,
   sanitizeRoundLabel
 } from '../lib/featureFlags';
@@ -470,21 +472,28 @@ export const CandidateDetail: React.FC = () => {
 
   const combinedLogs = useMemo(() => {
     const hidePayments = isPaymentsRevenueDisabled();
+    const hideInterviewLogs = isInterviewActivityLogHidden();
+
     const logs = activityLogs
       .filter(log => {
-        if (!hidePayments) return true;
-        const action = (log.action || '').toLowerCase();
-        const details = (log.details || '').toLowerCase();
-        const type = (log.type || '').toLowerCase();
-        return (
-          !action.includes('payment') &&
-          !details.includes('payment') &&
-          !action.includes('receipt') &&
-          !details.includes('receipt') &&
-          !type.includes('payment') &&
-          !action.includes('package') &&
-          !details.includes('package')
-        );
+        if (hidePayments) {
+          const action = (log.action || '').toLowerCase();
+          const details = (log.details || '').toLowerCase();
+          const type = (log.type || '').toLowerCase();
+          if (
+            action.includes('payment') ||
+            details.includes('payment') ||
+            action.includes('receipt') ||
+            details.includes('receipt') ||
+            type.includes('payment') ||
+            action.includes('package') ||
+            details.includes('package')
+          ) return false;
+        }
+        if (hideInterviewLogs) {
+          if (isInterviewRelatedActivityLog(log.action, log.details, log.type)) return false;
+        }
+        return true;
       })
       .map(log => {
         const actor = resolveRecruiterUser(log.user_id, allUsers, candidate);
@@ -525,7 +534,7 @@ export const CandidateDetail: React.FC = () => {
       };
     });
 
-    const interviewLogs = interviews.map(int => {
+    const interviewLogs = hideInterviewLogs ? [] : interviews.map(int => {
       const actor = resolveRecruiterUser(int.created_by || int.recruiter_id, allUsers, candidate);
       return {
         id: int.id,
@@ -2035,7 +2044,7 @@ export const CandidateDetail: React.FC = () => {
       )}
 
       {/* Complete Interview Details View */}
-      {selectedDetailRequest && (
+      {!isInterviewProxyTerminologyHidden() && selectedDetailRequest && (
         <InterviewDetailsModal
           request={selectedDetailRequest}
           onClose={handleCloseInterviewDetails}
@@ -2382,7 +2391,9 @@ export const CandidateDetail: React.FC = () => {
       )}
 
       {/* Real-Time Proxy Leave Alert (Hidden from Lead and Sales) */}
-      <ProxyLeaveBanner team={allUsers} contextTitle={isInterviewProxyTerminologyHidden() ? "Schedule Notice" : "Interview Support Notice"} />
+      {!isInterviewProxyTerminologyHidden() && (
+        <ProxyLeaveBanner team={allUsers} contextTitle={isInterviewProxyTerminologyHidden() ? "Schedule Notice" : "Interview Support Notice"} />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
 
@@ -4052,7 +4063,7 @@ export const CandidateDetail: React.FC = () => {
           )}
 
           {/* Interview History */}
-          {!isSalesperson && (
+          {!isSalesperson && !isInterviewProxyTerminologyHidden() && (
             <section id="interview-history-section" className="bg-bg-secondary border border-border-primary rounded-2xl overflow-hidden shadow-sm">
               <div className="px-6 py-4 border-b border-border-primary flex items-center justify-between">
                 <div className="flex items-center gap-2.5">

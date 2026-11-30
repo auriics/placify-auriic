@@ -211,4 +211,41 @@ export const sanitizeRoundLabel = (label?: string | null): string => {
     .replace(/\bsupport\b/gi, 'Coordination');
 };
 
+/**
+ * Returns scheduling window message, sanitized when proxy terminology is hidden
+ */
+export const getSchedulingWindowMessage = (): string => {
+  if (isInterviewProxyTerminologyHidden()) {
+    return 'SCHEDULING WINDOW: 4:15 AM – 5:15 PM EST. ALL SESSIONS MUST BE SCHEDULED WITHIN THIS TIME.';
+  }
+  return 'INTERVIEW SCHEDULING WINDOW: 4:15 AM – 5:15 PM EST. ALL INTERVIEWS MUST BE SCHEDULED WITHIN THIS TIME.';
+};
+
+/**
+ * Checks whether interview-related logs and chats should be hidden from Activity Logs via .env
+ */
+export const isInterviewActivityLogHidden = (): boolean => {
+  return isInterviewProxyTerminologyHidden() || parseBool(getEnvVar('HIDE_INTERVIEW_ACTIVITY_LOGS'));
+};
+
+/**
+ * Checks whether an activity log item is interview/proxy/round/support related
+ * and should be hidden from Activity Logs when interview activity log hiding is active.
+ */
+export const isInterviewRelatedActivityLog = (action?: string | null, details?: string | null, type?: string | null): boolean => {
+  if (!isInterviewActivityLogHidden()) return false;
+  const text = `${action || ''} ${details || ''} ${type || ''}`.toLowerCase();
+  return (
+    text.includes('interview') ||
+    text.includes('proxy') ||
+    text.includes('round') ||
+    text.includes('booking') ||
+    text.includes('support request') ||
+    text.includes('mock') ||
+    text.includes('cs assigned automatically')
+  );
+};
+
+
+
 

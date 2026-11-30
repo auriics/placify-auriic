@@ -10,7 +10,8 @@ import {
   isSimplifiedInterviewDetailsEnabled,
   formatSanitizedInterviewStatus,
   isInterviewActionButtonsHidden,
-  sanitizeRoundLabel
+  sanitizeRoundLabel,
+  getSchedulingWindowMessage
 } from '../../lib/featureFlags';
 import { isAurrumRole } from '../../types';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -504,7 +505,7 @@ export const InterviewSupportDashboard: React.FC = () => {
           </h1>
           <p className="text-text-secondary mt-2 flex items-center gap-2 text-sm sm:text-base">
             <Calendar className="w-4 h-4 text-accent-blue shrink-0" />
-            {isInterviewProxyTerminologyHidden() ? 'Coordinating multi-round candidate discussions and schedules' : 'Coordinating multi-round interviews and proxy scheduling'}
+            {isInterviewProxyTerminologyHidden() ? 'Coordinating candidate discussions and schedules' : 'Coordinating multi-round interviews and proxy scheduling'}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -1242,8 +1243,12 @@ export const InterviewSupportDashboard: React.FC = () => {
         {filteredData.length === 0 && (
           <div className="text-center py-32 bg-bg-secondary border border-border-primary border-dashed rounded-[60px]">
             <Calendar className="w-20 h-20 text-text-muted mx-auto mb-6 opacity-20" />
-            <h3 className="text-2xl font-black text-text-primary tracking-tight">No interviews in this section</h3>
-            <p className="text-text-secondary mt-2 max-w-md mx-auto">Try switching tabs or adjusting your search to find what you're looking for.</p>
+            <h3 className="text-2xl font-black text-text-primary tracking-tight">
+              {isInterviewProxyTerminologyHidden() ? 'No records in this section' : 'No interviews in this section'}
+            </h3>
+            <p className="text-text-secondary mt-2 max-w-md mx-auto">
+              {isInterviewProxyTerminologyHidden() ? 'Try switching tabs or adjusting your filters to find what you\'re looking for.' : 'Try switching tabs or adjusting your search to find what you\'re looking for.'}
+            </p>
           </div>
         )}
       </div>
@@ -1261,7 +1266,7 @@ export const InterviewSupportDashboard: React.FC = () => {
           allCalendarEvents={calendarEvents}
           onSuccess={() => {
             setIsRequestModalOpen(false);
-            showToast('Interview request created!', 'success');
+            showToast(isInterviewProxyTerminologyHidden() ? 'Request created!' : 'Interview request created!', 'success');
           }}
         />
       )}
@@ -2090,13 +2095,15 @@ const DirectScheduleModal: React.FC<{
                   PERMITTED WINDOW (EST)
                 </span>
                 <p className="text-[11px] font-black text-emerald-300 mt-1 leading-snug">
-                  {INTERVIEW_SCHEDULING_WINDOW_MESSAGE}
+                  {getSchedulingWindowMessage()}
                 </p>
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black text-text-muted uppercase tracking-widest px-1">Interview Date & Time</label>
+              <label className="text-[10px] font-black text-text-muted uppercase tracking-widest px-1">
+                {isInterviewProxyTerminologyHidden() ? 'Session Date & Time' : 'Interview Date & Time'}
+              </label>
               <input 
                 type="datetime-local" 
                 value={date}
@@ -2275,7 +2282,7 @@ const RequestModal: React.FC<{
     newRounds[roundIdx].end_time = endTime;
     newRounds[roundIdx].slot_id = slot.id;
     setFormData({ ...formData, rounds: newRounds });
-    showToast(`Filled slot ${formatTime12h(slot.slot_start)} - ${formatTime12h(slot.slot_end)} onto local '${newRounds[roundIdx].label}' Interview Round!`, 'success');
+    showToast(isInterviewProxyTerminologyHidden() ? `Filled slot ${formatTime12h(slot.slot_start)} - ${formatTime12h(slot.slot_end)} onto local '${newRounds[roundIdx].label}' Session!` : `Filled slot ${formatTime12h(slot.slot_start)} - ${formatTime12h(slot.slot_end)} onto local '${newRounds[roundIdx].label}' Interview Round!`, 'success');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -2303,7 +2310,7 @@ const RequestModal: React.FC<{
         if (r.interview_date) {
           const closure = isDateOfficeClosedSync(r.interview_date);
           if (closure.isClosed) {
-            showToast(`Round ${i + 1} (${r.label}): ${closure.message || 'This is a non-working day. Our office is closed on weekends and US public holidays. Please select another date for the interview.'}`, "error");
+            showToast(isInterviewProxyTerminologyHidden() ? `Part ${i + 1} (${r.label}): ${closure.message || 'This is a non-working day. Our office is closed on weekends and US public holidays. Please select another date.'}` : `Round ${i + 1} (${r.label}): ${closure.message || 'This is a non-working day. Our office is closed on weekends and US public holidays. Please select another date for the interview.'}`, "error");
             setIsSubmitting(false);
             return;
           }
@@ -2316,7 +2323,7 @@ const RequestModal: React.FC<{
         if (r.start_time || r.end_time) {
           const windowVal = validateInterviewTimeWindow(r.start_time, r.end_time, r.duration, r.interview_date);
           if (!windowVal.isValid) {
-            showToast(`Round ${i + 1} (${r.label}): ${windowVal.error || 'Interview time must be within 4:15 AM – 5:15 PM EST.'}`, "error");
+            showToast(isInterviewProxyTerminologyHidden() ? `Part ${i + 1} (${r.label}): ${windowVal.error || 'Time must be within 4:15 AM – 5:15 PM EST.'}` : `Round ${i + 1} (${r.label}): ${windowVal.error || 'Interview time must be within 4:15 AM – 5:15 PM EST.'}`, "error");
             setIsSubmitting(false);
             return;
           }
@@ -2330,7 +2337,7 @@ const RequestModal: React.FC<{
         // Enforce scheduling details
         const missingTimes = formData.rounds.some(r => !r.interview_date || !r.start_time || !r.end_time);
         if (missingTimes) {
-          showToast("Please specify the Date, Start Time, and End Time for all interview rounds when proxy support is required.", "error");
+          showToast(isInterviewProxyTerminologyHidden() ? "Please specify the Date, Start Time, and End Time for all scheduled parts." : "Please specify the Date, Start Time, and End Time for all interview rounds when proxy support is required.", "error");
           return;
         }
 
@@ -2340,7 +2347,7 @@ const RequestModal: React.FC<{
           const r = formData.rounds[i];
           const onLeaveProxies = proxyTeamMembers.filter(p => isUserOnLeaveDuring(p, `${r.interview_date}T${r.start_time}`, `${r.interview_date}T${r.end_time}`));
           if (proxyTeamMembers.length > 0 && onLeaveProxies.length === proxyTeamMembers.length) {
-            showToast("BOTH PROXY MEMBERS HAVE LEAVE BOOKED FOR THE SELECTED DATE. NO PROXY IS AVAILABLE FOR THIS INTERVIEW.", "error");
+            showToast(isInterviewProxyTerminologyHidden() ? "SPECIALISTS HAVE LEAVE BOOKED FOR THE SELECTED DATE. NO SPECIALIST IS AVAILABLE FOR THIS SESSION." : "BOTH PROXY MEMBERS HAVE LEAVE BOOKED FOR THE SELECTED DATE. NO PROXY IS AVAILABLE FOR THIS INTERVIEW.", "error");
             return;
           }
         }
@@ -2359,19 +2366,19 @@ const RequestModal: React.FC<{
           const roundEval = multiResult.roundAssignments[i];
 
           if (!roundEval || (roundEval.errors && roundEval.errors.length > 0)) {
-            const err = roundEval?.errors?.[0] || `Currently no proxy is available for the selected interview time on ${r.interview_date} (${r.start_time} - ${r.end_time}). Please choose another time.`;
+            const err = roundEval?.errors?.[0] || (isInterviewProxyTerminologyHidden() ? `Currently no specialist is available for the selected time on ${r.interview_date} (${r.start_time} - ${r.end_time}). Please choose another time.` : `Currently no proxy is available for the selected interview time on ${r.interview_date} (${r.start_time} - ${r.end_time}). Please choose another time.`);
             showToast(err, "error");
             return;
           }
 
           if (!roundEval.bestProxy) {
-            showToast(`Currently no proxy is available for the selected interview time. Please choose another time.`, "error");
+            showToast(isInterviewProxyTerminologyHidden() ? "Currently no specialist is available for the selected time. Please choose another time." : "Currently no proxy is available for the selected interview time. Please choose another time.", "error");
             return;
           }
 
           // Double check the chosen proxy is not on leave
           if (isUserOnLeaveDuring(roundEval.bestProxy, `${r.interview_date}T${r.start_time}`, `${r.interview_date}T${r.end_time}`)) {
-            showToast("THIS PROXY HAS ALREADY BOOKED LEAVE FOR THE SELECTED DATE. PLEASE CHECK AVAILABILITY BEFORE SCHEDULING THE INTERVIEW.", "error");
+            showToast(isInterviewProxyTerminologyHidden() ? "THIS SPECIALIST HAS ALREADY BOOKED LEAVE FOR THE SELECTED DATE. PLEASE CHECK AVAILABILITY BEFORE SCHEDULING." : "THIS PROXY HAS ALREADY BOOKED LEAVE FOR THE SELECTED DATE. PLEASE CHECK AVAILABILITY BEFORE SCHEDULING THE INTERVIEW.", "error");
             return;
           }
 
@@ -2599,7 +2606,9 @@ const RequestModal: React.FC<{
         <div className="px-8 py-6 border-b border-border-primary flex items-center justify-between bg-bg-tertiary shrink-0">
           <div>
             <span className="text-[10px] font-black text-accent-blue uppercase tracking-[0.3em]">Module Entry</span>
-            <h2 className="text-2xl font-black text-text-primary tracking-tight mt-1">Create Support Request</h2>
+            <h2 className="text-2xl font-black text-text-primary tracking-tight mt-1">
+              {isInterviewProxyTerminologyHidden() ? 'Create Request' : 'Create Support Request'}
+            </h2>
             <p className="text-[10px] font-bold text-amber-500 animate-pulse mt-1">⚠️ ALL TIMINGS MUST BE IN EST TIMEZONE</p>
           </div>
           <button 
@@ -2626,7 +2635,7 @@ const RequestModal: React.FC<{
               </span>
             </div>
             <p className="text-xs sm:text-sm font-black text-emerald-300 tracking-tight mt-1 leading-snug">
-              {INTERVIEW_SCHEDULING_WINDOW_MESSAGE}
+              {getSchedulingWindowMessage()}
             </p>
           </div>
         </div>
@@ -2734,7 +2743,7 @@ const RequestModal: React.FC<{
                           Click to select other resume for this role
                         </p>
                         <p className="text-[9px] text-text-muted mt-0.5 text-center">
-                          Will be highlighted & shown to proxy (master resume will be hidden)
+                          {isInterviewProxyTerminologyHidden() ? 'Will be highlighted & attached to this request (profile resume will be hidden)' : 'Will be highlighted & shown to proxy (master resume will be hidden)'}
                         </p>
                       </>
                     )}
@@ -2743,7 +2752,9 @@ const RequestModal: React.FC<{
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-text-muted uppercase tracking-widest px-1 font-bold text-text-muted">Interview Company</label>
+                <label className="text-[10px] font-black text-text-muted uppercase tracking-widest px-1 font-bold text-text-muted">
+                  {isInterviewProxyTerminologyHidden() ? 'Target Company' : 'Interview Company'}
+                </label>
                 <input 
                   required
                   type="text"
@@ -2812,8 +2823,12 @@ const RequestModal: React.FC<{
                       className="w-6 h-6 rounded-lg bg-bg-secondary border-border-primary text-accent-blue focus:ring-accent-blue cursor-pointer"
                     />
                     <div>
-                      <label htmlFor="proxy_required" className="text-sm font-black text-text-primary cursor-pointer block">Proxy Support Required</label>
-                      <p className="text-[10px] text-text-muted font-bold">The system automatically searches, assigns and buffers proxies for scheduled times.</p>
+                      <label htmlFor="proxy_required" className="text-sm font-black text-text-primary cursor-pointer block">
+                        {isInterviewProxyTerminologyHidden() ? 'Specialist Assigned' : 'Proxy Support Required'}
+                      </label>
+                      <p className="text-[10px] text-text-muted font-bold">
+                        {isInterviewProxyTerminologyHidden() ? 'The system automatically coordinates availability for scheduled times.' : 'The system automatically searches, assigns and buffers proxies for scheduled times.'}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -2823,15 +2838,17 @@ const RequestModal: React.FC<{
             <div className="space-y-4">
               <div className="flex justify-between items-end px-1">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-text-muted uppercase tracking-widest">Interview Rounds & Time Scheduling</label>
+                  <label className="text-[10px] font-black text-text-muted uppercase tracking-widest">
+                    {isInterviewProxyTerminologyHidden() ? 'Session Parts & Scheduling' : 'Interview Rounds & Time Scheduling'}
+                  </label>
                   <p className="text-[10px] font-bold text-amber-500 animate-pulse">⚠️ IMPORTANT: PLEASE PUT ALL TIMINGS IN EST TIMEZONE</p>
                 </div>
                 <button 
                   type="button"
-                  onClick={() => setFormData({...formData, rounds: [...formData.rounds, { label: 'New Round', type: 'technical' as any, duration: 60, interview_date: '', start_time: '', end_time: '', slot_id: undefined }]})}
+                  onClick={() => setFormData({...formData, rounds: [...formData.rounds, { label: isInterviewProxyTerminologyHidden() ? 'New Part' : 'New Round', type: 'technical' as any, duration: 60, interview_date: '', start_time: '', end_time: '', slot_id: undefined }]})}
                   className="text-[10px] font-bold text-accent-blue hover:underline pb-1"
                 >
-                  + Add Round
+                  {isInterviewProxyTerminologyHidden() ? '+ Add Session' : '+ Add Round'}
                 </button>
               </div>
               <div className="max-h-[350px] overflow-y-auto pr-2 custom-scrollbar space-y-4">
@@ -2849,7 +2866,7 @@ const RequestModal: React.FC<{
                             setFormData({...formData, rounds: newRounds});
                           }}
                           className="w-full bg-transparent border-none p-0 text-sm font-black text-text-primary focus:ring-0 outline-none placeholder-text-muted"
-                          placeholder="Round Label"
+                          placeholder={isInterviewProxyTerminologyHidden() ? "Session Label" : "Round Label"}
                         />
                         <select 
                           value={round.type} 
@@ -2871,7 +2888,7 @@ const RequestModal: React.FC<{
                         type="button"
                         onClick={() => setFormData({...formData, rounds: formData.rounds.filter((_, i) => i !== idx)})}
                         className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-colors border border-transparent"
-                        title="Remove Round"
+                        title={isInterviewProxyTerminologyHidden() ? "Remove Part" : "Remove Round"}
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -2880,7 +2897,9 @@ const RequestModal: React.FC<{
                     {/* Second row: Interview date, start time, end time */}
                     <div className="grid grid-cols-3 gap-3 pt-2 border-t border-border-primary/40">
                       <div className="space-y-1">
-                        <span className="text-[8px] text-text-muted font-black uppercase tracking-wider block">Interview Date</span>
+                        <span className="text-[8px] text-text-muted font-black uppercase tracking-wider block">
+                          {isInterviewProxyTerminologyHidden() ? 'Session Date' : 'Interview Date'}
+                        </span>
                         <input 
                           type="date"
                           required={formData.proxy_required}
@@ -2971,11 +2990,11 @@ const RequestModal: React.FC<{
                         <div className="pt-3 border-t border-border-primary/40 space-y-2.5">
                           <div className="flex items-center justify-between">
                             <span className="text-[9px] font-black uppercase tracking-wider text-text-muted">
-                              Proxy Availability & Leave Check ({targetDate})
+                              {isInterviewProxyTerminologyHidden() ? 'Specialist Availability & Leave Check' : 'Proxy Availability & Leave Check'} ({targetDate})
                             </span>
                             {bothOnLeave ? (
                               <span className="px-2 py-0.5 text-[8px] font-black uppercase tracking-wider bg-rose-500 text-white rounded-md shadow-sm">
-                                NO PROXY AVAILABLE
+                                {isInterviewProxyTerminologyHidden() ? 'NO SPECIALIST AVAILABLE' : 'NO PROXY AVAILABLE'}
                               </span>
                             ) : onLeaveCount > 0 ? (
                               <span className="px-2 py-0.5 text-[8px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-md">
@@ -2993,10 +3012,10 @@ const RequestModal: React.FC<{
                               <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                               <div>
                                 <p className="text-xs font-black text-rose-500">
-                                  BOTH PROXY MEMBERS HAVE LEAVE BOOKED FOR THE SELECTED DATE. NO PROXY IS AVAILABLE FOR THIS INTERVIEW.
+                                  {isInterviewProxyTerminologyHidden() ? 'SPECIALISTS HAVE LEAVE BOOKED FOR THE SELECTED DATE. NO SPECIALIST IS AVAILABLE FOR THIS SESSION.' : 'BOTH PROXY MEMBERS HAVE LEAVE BOOKED FOR THE SELECTED DATE. NO PROXY IS AVAILABLE FOR THIS INTERVIEW.'}
                                 </p>
                                 <p className="text-[10px] text-text-secondary mt-0.5">
-                                  Please select another interview date or uncheck Proxy Support Required to schedule as candidate self-attended.
+                                  {isInterviewProxyTerminologyHidden() ? 'Please select another date to schedule.' : 'Please select another interview date or uncheck Proxy Support Required to schedule as candidate self-attended.'}
                                 </p>
                               </div>
                             </div>
@@ -3076,7 +3095,9 @@ const RequestModal: React.FC<{
                             </div>
                             <div>
                               <p className="text-base font-black text-text-primary">{ra.bestProxy.display_name}</p>
-                              <p className="text-[10px] text-accent-green font-black uppercase tracking-wider mt-0.5">Round {idx + 1} - Recommended</p>
+                              <p className="text-[10px] text-accent-green font-black uppercase tracking-wider mt-0.5">
+                                {isInterviewProxyTerminologyHidden() ? `Session ${idx + 1} - Recommended` : `Round ${idx + 1} - Recommended`}
+                              </p>
                             </div>
                           </div>
                           
@@ -3093,7 +3114,11 @@ const RequestModal: React.FC<{
                                return `${format(start)} EST to ${format(end)} EST`;
                             })()}</p>
                             <p>⏳ Buffer: 15m Pre/Post</p>
-                            <p>⚡ Workload: Lowest current workload ({multiRoundAssignment.temporaryWorkloadMap[String(ra.bestProxy.id)] || allRounds.filter(r => String(r.proxy_user_id) === String(ra.bestProxy?.id) && ['confirmed','live'].includes(r.status)).length} active interviews during this booking pass)</p>
+                            <p>
+                              {isInterviewProxyTerminologyHidden()
+                                ? `⚡ Workload: Lowest current workload (${multiRoundAssignment.temporaryWorkloadMap[String(ra.bestProxy.id)] || allRounds.filter(r => String(r.proxy_user_id) === String(ra.bestProxy?.id) && ['confirmed','live'].includes(r.status)).length} active sessions during this booking pass)`
+                                : `⚡ Workload: Lowest current workload (${multiRoundAssignment.temporaryWorkloadMap[String(ra.bestProxy.id)] || allRounds.filter(r => String(r.proxy_user_id) === String(ra.bestProxy?.id) && ['confirmed','live'].includes(r.status)).length} active interviews during this booking pass)`}
+                            </p>
                             <p>🛡️ Conflict assessment: Clear of buffers and leaf return parameters</p>
                           </div>
                         </div>

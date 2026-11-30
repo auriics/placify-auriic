@@ -153,15 +153,19 @@ export const ProxyLeaveBanner: React.FC<ProxyLeaveBannerProps> = ({
 
                 {allProxiesHaveLeave ? (
                   <p className="text-sm sm:text-base font-black text-rose-400 tracking-tight leading-snug">
-                    {isAurrum
-                      ? "ALL AURRUM PROXY TEAM MEMBERS HAVE LEAVE SCHEDULED. PLEASE CHECK AVAILABILITY BEFORE SCHEDULING INTERVIEWS."
-                      : "ALL PROXY TEAM MEMBERS HAVE LEAVE SCHEDULED. PLEASE CHECK AVAILABILITY BEFORE SCHEDULING INTERVIEWS."}
+                    {isInterviewProxyTerminologyHidden()
+                      ? "ALL SPECIALIST TEAM MEMBERS HAVE LEAVE SCHEDULED. PLEASE CHECK AVAILABILITY BEFORE SCHEDULING."
+                      : (isAurrum
+                        ? "ALL AURRUM PROXY TEAM MEMBERS HAVE LEAVE SCHEDULED. PLEASE CHECK AVAILABILITY BEFORE SCHEDULING INTERVIEWS."
+                        : "ALL PROXY TEAM MEMBERS HAVE LEAVE SCHEDULED. PLEASE CHECK AVAILABILITY BEFORE SCHEDULING INTERVIEWS.")}
                   </p>
                 ) : (
                   <p className="text-sm sm:text-base font-black text-text-primary tracking-tight leading-snug">
-                    {isAurrum
-                      ? "Aurrum Team Leave Notice — Active / Scheduled Leave"
-                      : "Proxy Team Leave Notice — Active / Scheduled Leave"}
+                    {isInterviewProxyTerminologyHidden()
+                      ? "Specialist Team Leave Notice — Active / Scheduled Leave"
+                      : (isAurrum
+                        ? "Aurrum Team Leave Notice — Active / Scheduled Leave"
+                        : "Proxy Team Leave Notice — Active / Scheduled Leave")}
                   </p>
                 )}
 
