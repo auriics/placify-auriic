@@ -124,7 +124,7 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                 {formatSanitizedInterviewStatus(request.overall_status)}
               </span>
               <h2 className="text-lg sm:text-2xl font-black text-text-primary tracking-tight mt-1 sm:mt-2 truncate">
-                {isEditing ? 'Edit Interview Details' : `${candidate?.full_name || 'Candidate'}'s Application`}
+                {isEditing ? (isInterviewProxyTerminologyHidden() ? 'Edit Session Details' : 'Edit Interview Details') : `${candidate?.full_name || 'Candidate'}'s Application`}
               </h2>
             </div>
           </div>
@@ -290,7 +290,9 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
 
                   {request.notes && (
                     <div className="pt-4 border-t border-border-primary">
-                      <span className="text-[9px] font-black text-text-muted uppercase tracking-widest block mb-1">Instructions & Support Notes</span>
+                      <span className="text-[9px] font-black text-text-muted uppercase tracking-widest block mb-1">
+                        {isInterviewProxyTerminologyHidden() ? 'Instructions & Notes' : 'Instructions & Support Notes'}
+                      </span>
                       <p className="text-xs text-text-secondary leading-relaxed bg-bg-secondary border border-border-primary rounded-2xl p-4 whitespace-pre-wrap">
                         {request.notes}
                       </p>
@@ -301,7 +303,9 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
 
               {/* Rounds Timeline */}
               <div className="space-y-4">
-                <h3 className="text-lg font-black text-text-primary tracking-tight">Interview Rounds Roadmap</h3>
+                <h3 className="text-lg font-black text-text-primary tracking-tight">
+                  {isInterviewProxyTerminologyHidden() ? 'Discussion Rounds Roadmap' : 'Interview Rounds Roadmap'}
+                </h3>
                 <div className="space-y-4">
                   {reqRounds.map((round, rIndex) => {
                     const matchedFeedback = feedbacks.find(fb => fb.interview_round_id === round.id);
@@ -469,7 +473,7 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                                 <div className="flex items-center justify-between">
                                   <span className="text-[9px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
                                     <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                                    Substituted Interview Resume
+                                    {isInterviewProxyTerminologyHidden() ? 'Substituted Resume' : 'Substituted Interview Resume'}
                                   </span>
                                   <span className="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-amber-500 text-black">
                                     ACTIVE
@@ -489,7 +493,7 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                                   View Substituted Resume <ExternalLink className="w-3 h-3" />
                                 </button>
                                 <p className="text-[9px] text-amber-300/80 leading-relaxed font-medium">
-                                  {isInterviewProxyTerminologyHidden() ? '* This interview uses a custom-assigned resume.' : '* This interview uses a custom-assigned resume. Master profile resume is hidden.'}
+                                  {isInterviewProxyTerminologyHidden() ? '* This session uses a custom-assigned resume.' : '* This interview uses a custom-assigned resume. Master profile resume is hidden.'}
                                 </p>
                               </div>
                             </div>

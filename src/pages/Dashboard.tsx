@@ -3,7 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { subscribeToCollection, subscribeToQuery, markNotificationAsRead, markAllNotificationsAsRead } from '../services/storage';
 import { STAGES } from '../constants';
-import { isCompletedStageDisabled, isOfferStageDisabled, isPaymentsRevenueDisabled, isStageDisabled, isAurrumRestrictedForUser, isInterviewStaffIdentitiesHidden } from '../lib/featureFlags';
+import { isCompletedStageDisabled, isOfferStageDisabled, isPaymentsRevenueDisabled, isStageDisabled, isAurrumRestrictedForUser, isInterviewStaffIdentitiesHidden, isInterviewProxyTerminologyHidden, isPipelineInterviewingDisabled } from '../lib/featureFlags';
 import { TimeZoneClocks } from '../components/TimeZoneClocks';
 import { 
   Users, CheckCircle2, Clock, UserX, ArrowRight, LayoutGrid, Phone, Calendar, 
@@ -150,7 +150,7 @@ export const Dashboard: React.FC = () => {
       { key: 'cs_qc', name: 'Agreement Sent', color: '#ec4899' },
       { key: 'resume_team', name: 'Resume Prep', color: '#eab308' },
       { key: 'marketing_active', name: 'Marketing Active', color: '#14b8a6' },
-      { key: 'interviewing', name: 'Interviewing', color: '#a855f7' },
+      ...(isPipelineInterviewingDisabled() ? [] : [{ key: 'interviewing', name: isInterviewProxyTerminologyHidden() ? 'Client Session' : 'Interviewing', color: '#a855f7' }]),
       { key: 'sales', name: 'Sales Account', color: '#6366f1' },
       { key: 'completed', name: 'Completed/Offer', color: '#10b981' },
     ];
@@ -949,7 +949,7 @@ export const Dashboard: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-text-secondary mt-0.5">
-                  Interview completion reports require CS Head / Compliance review and approval before candidates move to Offer.
+                  {isInterviewProxyTerminologyHidden() ? 'Session completion reports require CS Head / Compliance review and approval before candidates move to Offer.' : 'Interview completion reports require CS Head / Compliance review and approval before candidates move to Offer.'}
                 </p>
               </div>
             </div>
@@ -1000,7 +1000,7 @@ export const Dashboard: React.FC = () => {
                       </div>
                       <div>
                         <span className="text-[10px] text-text-muted uppercase font-bold tracking-wider block">Round & Mode</span>
-                        <span className="font-semibold text-text-primary truncate block">{req.interview_details?.round_label || 'Interview'}</span>
+                        <span className="font-semibold text-text-primary truncate block">{req.interview_details?.round_label || (isInterviewProxyTerminologyHidden() ? 'Session' : 'Interview')}</span>
                         <span className="text-text-secondary text-[11px] truncate block capitalize">{req.interview_details?.interview_mode || 'Online'}</span>
                       </div>
                       <div>
@@ -1009,7 +1009,7 @@ export const Dashboard: React.FC = () => {
                       </div>
                       {!isInterviewStaffIdentitiesHidden() && (
                         <div>
-                          <span className="text-[10px] text-text-muted uppercase font-bold tracking-wider block">Proxy Support</span>
+                          <span className="text-[10px] text-text-muted uppercase font-bold tracking-wider block">{isInterviewProxyTerminologyHidden() ? 'Coordinator' : 'Proxy Support'}</span>
                           <span className="font-semibold text-text-primary truncate block">
                             {req.proxy_person_name || 'None'}
                           </span>
@@ -1248,7 +1248,7 @@ export const Dashboard: React.FC = () => {
             <div className="space-y-4">
               <h2 className="text-xl font-bold text-text-primary flex items-center gap-2">
                 <Video className="w-5 h-5 text-accent-red" />
-                Active Interviews
+                {isInterviewProxyTerminologyHidden() ? 'Active Sessions' : 'Active Interviews'}
               </h2>
               <div className="bg-bg-secondary rounded-3xl border border-border-primary overflow-hidden shadow-sm">
                 <div className="divide-y divide-border-primary">
@@ -1281,7 +1281,7 @@ export const Dashboard: React.FC = () => {
                 </div>
                 <div className="p-3 bg-bg-tertiary/50 border-t border-border-primary">
                   <a href="#interviews" className="text-[10px] font-bold text-accent-blue hover:underline flex items-center justify-center gap-1 uppercase tracking-wider">
-                    View All Interviews <ArrowRight className="w-3 h-3" />
+                    {isInterviewProxyTerminologyHidden() ? 'View All Sessions' : 'View All Interviews'} <ArrowRight className="w-3 h-3" />
                   </a>
                 </div>
               </div>
@@ -1442,7 +1442,7 @@ export const Dashboard: React.FC = () => {
                             </span>
                           </div>
                           <p className="text-xs text-text-muted truncate mt-0.5">
-                            {req.interview_details?.company_name || 'Interview'} • {req.interview_details?.job_title || 'Role'}{!isInterviewStaffIdentitiesHidden() ? ` • ${req.proxy_person_name ? `Proxy: ${req.proxy_person_name}` : 'No proxy'}` : ''}
+                            {req.interview_details?.company_name || (isInterviewProxyTerminologyHidden() ? 'Session' : 'Interview')} • {req.interview_details?.job_title || 'Role'}{!isInterviewStaffIdentitiesHidden() ? ` • ${req.proxy_person_name ? `Proxy: ${req.proxy_person_name}` : 'No proxy'}` : ''}
                           </p>
                         </div>
                         <ChevronRight className="w-4 h-4 text-text-muted shrink-0 group-hover:text-accent-blue transition-colors" />

@@ -737,12 +737,16 @@ export const BookingPage: React.FC = () => {
           </h1>
           <p className="text-text-secondary font-medium leading-relaxed">
             {isAcknowledgeSuccess 
-              ? "You have acknowledged the interview details. Your recruiter has been notified."
+              ? (isInterviewProxyTerminologyHidden()
+                  ? "You have acknowledged the session details. Your recruiter has been notified."
+                  : "You have acknowledged the interview details. Your recruiter has been notified.")
               : isSupportOnly
                 ? isInterviewProxyTerminologyHidden()
-                  ? "Your Interview Support request has been successfully created and your technical round slot is reserved."
+                  ? "Your request has been successfully created and your technical round slot is reserved."
                   : "Your Interview Support request has been successfully created and your technical round's proxy slot is reserved. Our expert Proxy Team is automatically assigned!"
-                : "Your interview has been successfully scheduled. You'll receive a confirmation email with all the details shortly."}
+                : (isInterviewProxyTerminologyHidden()
+                    ? "Your session has been successfully scheduled. You'll receive a confirmation email with all the details shortly."
+                    : "Your interview has been successfully scheduled. You'll receive a confirmation email with all the details shortly.")}
           </p>
           {!isAcknowledgeSuccess && assignedProxyName && !isInterviewStaffIdentitiesHidden() && (
             <div className="mt-10 pt-10 border-t border-border-primary">
@@ -799,10 +803,16 @@ export const BookingPage: React.FC = () => {
                 <span className="text-[10px] font-black text-text-muted uppercase tracking-[0.4em]">Interview Support System</span>
               </div>
               <h1 className="text-3xl sm:text-5xl font-black text-text-primary tracking-tight leading-[1.1]">
-                Book <span className="text-accent-blue">Interview Support</span>
+                {isInterviewProxyTerminologyHidden() ? (
+                  <>Schedule <span className="text-accent-blue">Candidate Session</span></>
+                ) : (
+                  <>Book <span className="text-accent-blue">Interview Support</span></>
+                )}
               </h1>
               <p className="text-sm text-text-secondary max-w-2xl font-medium leading-relaxed">
-                Provide your candidate information and technical interview details below. The system will lock your chosen time slot and automatically assign our Proxy Team to support you.
+                {isInterviewProxyTerminologyHidden()
+                  ? "Provide your candidate information and technical details below. The system will lock your chosen time slot."
+                  : "Provide your candidate information and technical interview details below. The system will lock your chosen time slot and automatically assign our Proxy Team to support you."}
               </p>
             </div>
           </div>
@@ -1138,11 +1148,11 @@ export const BookingPage: React.FC = () => {
                     {isSubmitting || isUploading ? (
                       <div className="flex items-center gap-2">
                         <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        <span className="text-sm font-bold">{isUploading ? 'Uploading Resume...' : 'Placing Booking...'}</span>
+                        <span className="text-sm font-bold">{isUploading ? 'Uploading Resume...' : (isInterviewProxyTerminologyHidden() ? 'Submitting Schedule...' : 'Placing Booking...')}</span>
                       </div>
                     ) : (
                       <>
-                        Book Interview Support
+                        {isInterviewProxyTerminologyHidden() ? 'Confirm & Schedule' : 'Book Interview Support'}
                         <ChevronRight className="w-6 h-6" />
                       </>
                     )}

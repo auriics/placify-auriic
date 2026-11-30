@@ -167,6 +167,15 @@ export const isSimplifiedInterviewDetailsEnabled = (): boolean => {
 };
 
 /**
+ * Checks whether the interviewing stage column should be hidden from the Pipeline Kanban board
+ */
+export const isPipelineInterviewingDisabled = (): boolean => {
+  return parseBool(getEnvVar('DISABLE_PIPELINE_INTERVIEWING')) || 
+         parseBool(getEnvVar('HIDE_INTERVIEW_FROM_PIPELINE')) || 
+         isInterviewProxySupportDisabled();
+};
+
+/**
  * Sanitizes status labels when proxy terminology is hidden
  */
 export const formatSanitizedInterviewStatus = (status?: string | null): string => {
@@ -174,6 +183,7 @@ export const formatSanitizedInterviewStatus = (status?: string | null): string =
   if (isInterviewProxyTerminologyHidden()) {
     if (status === 'proxy_assigned') return 'Scheduled';
     if (status === 'candidate_slot_selected') return 'Slot Selected';
+    if (status === 'interviewing') return 'Client Session';
   }
   return status.replace(/_/g, ' ');
 };

@@ -528,8 +528,8 @@ export const CandidateDetail: React.FC = () => {
       const actor = resolveRecruiterUser(int.created_by || int.recruiter_id, allUsers, candidate);
       return {
         id: int.id,
-        action: 'Interview Support',
-        details: `Status: ${int.overall_status.replace('_', ' ')}. Company: ${int.company_name}`,
+        action: isInterviewProxyTerminologyHidden() ? 'Candidate Discussion' : 'Interview Support',
+        details: `Status: ${formatSanitizedInterviewStatus(int.overall_status)}. Company: ${int.company_name || int.interview_company_name || ''}`,
         user_name: actor?.display_name || 'System',
         user_role: actor?.role,
         created_at: int.created_at,
@@ -1451,12 +1451,12 @@ export const CandidateDetail: React.FC = () => {
   };
 
   const handleDeleteInterview = async (id: string, int?: InterviewSupportRequest) => {
-    if (!window.confirm('Are you sure you want to delete this interview record?')) return;
+    if (!window.confirm(isInterviewProxyTerminologyHidden() ? 'Are you sure you want to delete this session record?' : 'Are you sure you want to delete this interview record?')) return;
     try {
       await deleteInterviewSupportRequest(id, user, candidate, allUsers);
-      showToast('Interview record deleted', 'success');
+      showToast(isInterviewProxyTerminologyHidden() ? 'Session record deleted' : 'Interview record deleted', 'success');
     } catch (error) {
-      showToast(error?.message || 'Failed to delete interview record', 'error');
+      showToast(error?.message || (isInterviewProxyTerminologyHidden() ? 'Failed to delete session record' : 'Failed to delete interview record'), 'error');
     }
   };
 
@@ -2248,12 +2248,12 @@ export const CandidateDetail: React.FC = () => {
                 </span>
               </div>
               <h4 className="text-sm font-bold text-text-primary mt-1">
-                Interview Completed — Awaiting Offer Clearance
+                {isInterviewProxyTerminologyHidden() ? 'Session Completed — Awaiting Offer Clearance' : 'Interview Completed — Awaiting Offer Clearance'}
               </h4>
               <p className="text-xs text-text-secondary mt-0.5">
                 {latestOfferRequest 
                   ? `Submitted for ${latestOfferRequest.interview_details?.company_name} by ${latestOfferRequest.submitted_by_name}. Candidate will move to Offer upon Compliance Head approval.`
-                  : 'Interview completion form submitted. Candidate will move to Offer upon Compliance Head approval.'}
+                  : (isInterviewProxyTerminologyHidden() ? 'Session completion form submitted. Candidate will move to Offer upon Compliance Head approval.' : 'Interview completion form submitted. Candidate will move to Offer upon Compliance Head approval.')}
               </p>
             </div>
           </div>
@@ -2288,7 +2288,7 @@ export const CandidateDetail: React.FC = () => {
             </div>
             <div>
               <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-500">
-                Interview-to-Offer Request Rejected
+                {isInterviewProxyTerminologyHidden() ? 'Session-to-Offer Request Rejected' : 'Interview-to-Offer Request Rejected'}
               </span>
               <h4 className="text-sm font-bold text-text-primary mt-1">
                 Compliance Head rejected the offer transition request
@@ -2303,7 +2303,7 @@ export const CandidateDetail: React.FC = () => {
             onClick={() => setIsInterviewCompletionModalOpen(true)}
             className="w-full sm:w-auto px-4 py-2.5 bg-accent-blue text-white font-bold text-xs rounded-xl hover:bg-accent-blue/90 transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
-            <FileText className="w-4 h-4" /> Resubmit Interview Form
+            <FileText className="w-4 h-4" /> {isInterviewProxyTerminologyHidden() ? 'Resubmit Session Form' : 'Resubmit Interview Form'}
           </button>
         </div>
       )}
@@ -2381,7 +2381,7 @@ export const CandidateDetail: React.FC = () => {
       )}
 
       {/* Real-Time Proxy Leave Alert (Hidden from Lead and Sales) */}
-      <ProxyLeaveBanner team={allUsers} contextTitle="Interview Support Notice" />
+      <ProxyLeaveBanner team={allUsers} contextTitle={isInterviewProxyTerminologyHidden() ? "Schedule Notice" : "Interview Support Notice"} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
 
@@ -3543,7 +3543,7 @@ export const CandidateDetail: React.FC = () => {
                         )}
                       </div>
                       <div className="space-y-1">
-                        <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest">Marketing Support</p>
+                        <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest">{isInterviewProxyTerminologyHidden() ? 'Marketing Specialist' : 'Marketing Support'}</p>
                         <p className="text-text-primary font-medium">{allUsers.find(u => String(u.id) === String(candidate.assigned_marketing))?.display_name || '—'}</p>
                       </div>
                       <div className="space-y-1">
@@ -4060,13 +4060,13 @@ export const CandidateDetail: React.FC = () => {
                   </div>
                   <div>
                     <h3 className="font-bold text-text-primary flex items-center gap-2">
-                      Interview History
+                      {isInterviewProxyTerminologyHidden() ? 'Session History' : 'Interview History'}
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-bg-tertiary text-text-secondary border border-border-primary">
                         {interviews.length}
                       </span>
                     </h3>
                     <p className="text-[11px] text-text-secondary">
-                      Complete interview schedules, rounds, proxies, feedback, and meeting details
+                      {isInterviewProxyTerminologyHidden() ? 'Complete session schedules, rounds, feedback, and meeting details' : 'Complete interview schedules, rounds, proxies, feedback, and meeting details'}
                     </p>
                   </div>
                 </div>
@@ -4074,7 +4074,7 @@ export const CandidateDetail: React.FC = () => {
                   href={`#interviews?search=${encodeURIComponent(candidate?.full_name || '')}&from=candidate&candidateId=${candidate?.id}`}
                   className="text-xs font-bold text-accent-blue hover:underline flex items-center gap-1.5"
                 >
-                  <span>Interview Support</span>
+                  <span>{isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support'}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
@@ -4142,7 +4142,7 @@ export const CandidateDetail: React.FC = () => {
                                 <button
                                   onClick={() => handleDeleteInterview(int.id, int)}
                                   className="p-1.5 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all cursor-pointer"
-                                  title="Delete Interview Request"
+                                  title={isInterviewProxyTerminologyHidden() ? "Delete Session Request" : "Delete Interview Request"}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -4182,7 +4182,7 @@ export const CandidateDetail: React.FC = () => {
                           <div className="space-y-2.5 pt-1">
                             <div className="text-[10px] font-black uppercase tracking-wider text-text-muted flex items-center gap-1.5">
                               <Clock className="w-3.5 h-3.5 text-accent-blue" />
-                              <span>{isInterviewProxyTerminologyHidden() ? 'Round Schedule & Interview Details' : 'Round Schedule & Technical Proxies'}</span>
+                              <span>{isInterviewProxyTerminologyHidden() ? 'Round Schedule & Session Details' : 'Round Schedule & Technical Proxies'}</span>
                             </div>
 
                             {intRounds.length > 0 ? (
@@ -4244,7 +4244,7 @@ export const CandidateDetail: React.FC = () => {
                                         {!isInterviewStaffIdentitiesHidden() && (
                                           <div className="flex items-center gap-1.5 text-text-primary font-bold">
                                             <UserIcon className="w-3.5 h-3.5 text-accent-blue" />
-                                            <span className="text-text-muted font-normal text-[11px]">Interviewer:</span>
+                                            <span className="text-text-muted font-normal text-[11px]">{isInterviewProxyTerminologyHidden() ? 'Evaluator:' : 'Interviewer:'}</span>
                                             <span>{proxyUser?.display_name || 'Pending Proxy Assignment'}</span>
                                           </div>
                                         )}
@@ -4277,7 +4277,7 @@ export const CandidateDetail: React.FC = () => {
                             ) : (
                               <div className="p-3 bg-bg-secondary rounded-xl border border-dashed border-border-primary text-xs text-text-muted italic flex items-center gap-2">
                                 <Clock className="w-4 h-4 text-accent-amber" />
-                                <span>No individual rounds booked yet. Waiting for candidate slot confirmation.</span>
+                                <span>{isInterviewProxyTerminologyHidden() ? 'No individual rounds scheduled yet. Waiting for candidate slot confirmation.' : 'No individual rounds booked yet. Waiting for candidate slot confirmation.'}</span>
                               </div>
                             )}
                           </div>
@@ -4318,9 +4318,9 @@ export const CandidateDetail: React.FC = () => {
                 ) : (
                   <div className="text-center py-8 bg-bg-tertiary/20 rounded-2xl border border-dashed border-border-primary space-y-2">
                     <Video className="w-8 h-8 text-text-muted mx-auto opacity-40" />
-                    <p className="text-sm font-bold text-text-primary">No interviews recorded</p>
+                    <p className="text-sm font-bold text-text-primary">{isInterviewProxyTerminologyHidden() ? 'No sessions recorded' : 'No interviews recorded'}</p>
                     <p className="text-xs text-text-secondary">
-                      When interviews are scheduled for this candidate, complete history and round details will appear here.
+                      {isInterviewProxyTerminologyHidden() ? 'When sessions are scheduled for this candidate, complete history and round details will appear here.' : 'When interviews are scheduled for this candidate, complete history and round details will appear here.'}
                     </p>
                   </div>
                 )}

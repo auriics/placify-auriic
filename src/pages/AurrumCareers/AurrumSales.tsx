@@ -1,4 +1,4 @@
-import { isPaymentsRevenueDisabled } from '../../lib/featureFlags';
+import { isPaymentsRevenueDisabled, isInterviewProxyTerminologyHidden } from '../../lib/featureFlags';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Search,
@@ -47,7 +47,7 @@ const SALES_COLUMNS: {
   { id: 'Contacted', label: 'Contacted', color: '#06B6D4' },
   { id: 'Follow-Up', label: 'Follow-Up', color: '#F59E0B' },
   { id: 'Interested', label: 'Interested', color: '#8B5CF6' },
-  { id: 'Converted', label: 'Converted (To Support)', color: '#10B981' },
+  { id: 'Converted', label: isInterviewProxyTerminologyHidden() ? 'Converted' : 'Converted (To Support)', color: '#10B981' },
   { id: 'Not Interested', label: 'Not Interested', color: '#6B7280' },
   { id: 'Not Eligible', label: 'Not Eligible', color: '#F43F5E' },
 ];
@@ -182,7 +182,7 @@ export const AurrumSales: React.FC = () => {
         aurrum_stage: 'interview_support',
         current_stage: 'interviewing',
       });
-      showToast(`${candidate.full_name} converted & sent to Interview Support!`, 'success');
+      showToast(`${candidate.full_name} converted & sent to ${isInterviewProxyTerminologyHidden() ? 'Discussions' : 'Interview Support'}!`, 'success');
       window.location.hash = '#aurrum-interviews';
     } catch (err) {
       showToast('Failed to convert candidate', 'error');
@@ -243,7 +243,7 @@ export const AurrumSales: React.FC = () => {
       <AurrumFlowHeader
         activeStep="sales"
         title="Aurrum Careers Sales Pipeline"
-        subtitle="Dedicated sales board for Aurrum Careers leads, follow-ups, and conversions to Interview Support."
+        subtitle={isInterviewProxyTerminologyHidden() ? "Dedicated sales board for Aurrum Careers leads, follow-ups, and conversions." : "Dedicated sales board for Aurrum Careers leads, follow-ups, and conversions to Interview Support."}
         actions={
           <>
             <button
@@ -479,7 +479,7 @@ export const AurrumSales: React.FC = () => {
                           className="w-full py-2 px-3 rounded-xl bg-accent-blue/10 hover:bg-accent-blue text-accent-blue hover:text-white text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Video className="w-3.5 h-3.5" />
-                          <span>Send to Interview Support</span>
+                          <span>{isInterviewProxyTerminologyHidden() ? 'Send to Discussions' : 'Send to Interview Support'}</span>
                           <ArrowRight className="w-3 h-3" />
                         </button>
                       </div>

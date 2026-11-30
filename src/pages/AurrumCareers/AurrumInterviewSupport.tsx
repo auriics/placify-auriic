@@ -642,8 +642,8 @@ export const AurrumInterviewSupport: React.FC = () => {
     <div className="space-y-6 pb-20">
       <AurrumFlowHeader
         activeStep="interviews"
-        title={isInterviewProxyTerminologyHidden() ? "Aurrum Candidate Interviews" : "Aurrum Interview Support"}
-        subtitle={isInterviewProxyTerminologyHidden() ? "Dedicated candidate interview bookings and scheduling." : "Dedicated Interview Support bookings, live & upcoming interview coordination, and Proxy scheduling."}
+        title={isInterviewProxyTerminologyHidden() ? "Aurrum Candidate Discussions" : "Aurrum Interview Support"}
+        subtitle={isInterviewProxyTerminologyHidden() ? "Dedicated candidate discussions and schedules." : "Dedicated Interview Support bookings, live & upcoming interview coordination, and Proxy scheduling."}
         actions={
           canManageInterviews ? (
             <button
@@ -654,14 +654,14 @@ export const AurrumInterviewSupport: React.FC = () => {
               className="px-5 py-2.5 bg-amber-500 text-black font-black rounded-xl hover:bg-amber-400 transition-all shadow-lg shadow-amber-500/20 flex items-center gap-2 text-xs sm:text-sm cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              New Interview Request
+              {isInterviewProxyTerminologyHidden() ? "New Request" : "New Interview Request"}
             </button>
           ) : undefined
         }
       />
 
       {/* Aurrum Real-Time Team Leave & Office Holiday Alert */}
-      <ProxyLeaveBanner team={proxyUsers} brand="aurrum" contextTitle="Aurrum Interview Support Notice" />
+      <ProxyLeaveBanner team={proxyUsers} brand="aurrum" contextTitle={isInterviewProxyTerminologyHidden() ? "Aurrum Notice" : "Aurrum Interview Support Notice"} />
 
       {/* KPI Summary Grid (Strictly Interview Support & Proxy Metrics) */}
       <div className={cn(
@@ -670,28 +670,28 @@ export const AurrumInterviewSupport: React.FC = () => {
       )}>
         {[
           {
-            label: "Today's Interviews",
+            label: isInterviewProxyTerminologyHidden() ? "Today's Schedule" : "Today's Interviews",
             value: stats.today,
             icon: Calendar,
             color: 'text-amber-500',
             bg: 'bg-amber-500/10',
           },
           {
-            label: 'Pending Bookings',
+            label: isInterviewProxyTerminologyHidden() ? 'Pending Schedules' : 'Pending Bookings',
             value: stats.pending,
             icon: Clock,
             color: 'text-accent-blue',
             bg: 'bg-accent-blue/10',
           },
           {
-            label: 'Confirmed / Booked',
+            label: isInterviewProxyTerminologyHidden() ? 'Confirmed' : 'Confirmed / Booked',
             value: stats.booked,
             icon: CheckCircle2,
             color: 'text-accent-green',
             bg: 'bg-accent-green/10',
           },
           {
-            label: 'Live Interviews',
+            label: isInterviewProxyTerminologyHidden() ? 'Live Sessions' : 'Live Interviews',
             value: stats.live,
             icon: Video,
             color: 'text-accent-red',
@@ -738,15 +738,15 @@ export const AurrumInterviewSupport: React.FC = () => {
               <Link2 className="w-3.5 h-3.5" />
             </span>
             <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">
-              {isInterviewProxyTerminologyHidden() ? "Direct Candidate Interview Booking Link" : "Direct Interview Support Booking Link"}
+              {isInterviewProxyTerminologyHidden() ? "Direct Candidate Schedule Link" : "Direct Interview Support Booking Link"}
             </span>
           </div>
           <h2 className="text-base sm:text-lg font-black text-text-primary">
-            {isInterviewProxyTerminologyHidden() ? "Self-Service Interview Slot Booking" : "Self-Service Interview Support Slot Booking"}
+            {isInterviewProxyTerminologyHidden() ? "Self-Service Candidate Schedule" : "Self-Service Interview Support Slot Booking"}
           </h2>
           <p className="text-xs text-text-secondary max-w-2xl">
             {isInterviewProxyTerminologyHidden()
-              ? "Share this link with candidates so they can submit their interview details and select an available EST time slot."
+              ? "Share this link with candidates so they can submit their details and select an available EST time slot."
               : "Share this link with candidates so they can submit their interview details, select an available EST time slot, and automatically reserve an available Proxy Team member."}
           </p>
         </div>
@@ -761,7 +761,7 @@ export const AurrumInterviewSupport: React.FC = () => {
               navigator.clipboard.writeText(
                 `${window.location.origin}/#book-interview/interview-support-only`
               );
-              showToast('Direct Interview Support booking link copied!', 'success');
+              showToast(isInterviewProxyTerminologyHidden() ? 'Direct scheduling link copied!' : 'Direct Interview Support booking link copied!', 'success');
             }}
             className="px-4 py-2.5 bg-amber-500 text-black text-xs font-black rounded-xl hover:bg-amber-400 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
@@ -778,10 +778,10 @@ export const AurrumInterviewSupport: React.FC = () => {
             [
               { id: 'today', label: 'Today' },
               { id: 'upcoming', label: 'Upcoming' },
-              { id: 'bookings', label: 'Booking Links & Status' },
-              { id: 'pending_bookings', label: 'Pending Bookings' },
-              { id: 'booked', label: 'Confirmed' },
-              { id: 'live', label: 'Live Now' },
+              { id: 'bookings', label: isInterviewProxyTerminologyHidden() ? 'Direct Links & Status' : 'Booking Links & Status' },
+              { id: 'pending_bookings', label: isInterviewProxyTerminologyHidden() ? 'Pending Schedules' : 'Pending Bookings' },
+              { id: 'booked', label: isInterviewProxyTerminologyHidden() ? 'Confirmed' : 'Confirmed' },
+              { id: 'live', label: isInterviewProxyTerminologyHidden() ? 'Live Now' : 'Live Now' },
               ...(!isProxyCentralAurrumDisabled() ? [
                 { id: 'proxy_schedule', label: 'Proxy Availability & Schedule' },
                 { id: 'proxy_team', label: 'Proxy Team Status' },
@@ -790,7 +790,7 @@ export const AurrumInterviewSupport: React.FC = () => {
               { id: 'completed', label: 'Completed' },
               { id: 'rescheduled', label: 'Rescheduled' },
               { id: 'cancelled', label: 'Cancelled' },
-              { id: 'analytics', label: 'Interview Analytics' },
+              { id: 'analytics', label: isInterviewProxyTerminologyHidden() ? 'Discussions Analytics' : 'Interview Analytics' },
             ] as { id: TabType; label: string }[]
           ).map((tab) => (
             <button
@@ -819,7 +819,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
                 <input
                   type="text"
-                  placeholder="Search by candidate, interview company, or job title..."
+                  placeholder={isInterviewProxyTerminologyHidden() ? "Search by candidate, company, or job title..." : "Search by candidate, interview company, or job title..."}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-10 pr-4 py-2.5 bg-bg-tertiary border border-border-primary rounded-xl text-xs sm:text-sm text-text-primary focus:ring-2 focus:ring-amber-500/20 outline-none"

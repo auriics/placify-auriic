@@ -32,6 +32,7 @@ import {
   GlobalSearchResultItem, 
   performGlobalSearch 
 } from '../lib/searchUtils';
+import { isInterviewProxyTerminologyHidden } from '../lib/featureFlags';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
@@ -45,7 +46,7 @@ const CATEGORY_TABS: { key: SearchCategory; label: string; icon: any }[] = [
   { key: 'all', label: 'All', icon: Sparkles },
   { key: 'candidates', label: 'Candidates', icon: User },
   { key: 'applications', label: 'App Tracker', icon: Briefcase },
-  { key: 'interviews', label: 'Interviews', icon: Video },
+  { key: 'interviews', label: isInterviewProxyTerminologyHidden() ? 'Sessions' : 'Interviews', icon: Video },
   { key: 'logbooks', label: 'Logbooks', icon: FileText },
   { key: 'followups', label: 'Follow-ups', icon: Clock },
   { key: 'team', label: 'Team', icon: Shield },
@@ -209,7 +210,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search candidates, phone, email, applications, interviews, logbooks..."
+            placeholder={isInterviewProxyTerminologyHidden() ? "Search candidates, phone, email, applications, sessions, logbooks..." : "Search candidates, phone, email, applications, interviews, logbooks..."}
             className="flex-1 bg-transparent text-text-primary text-sm sm:text-base outline-none placeholder:text-text-muted"
           />
           {searchTerm && (

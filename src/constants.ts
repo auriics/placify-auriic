@@ -1,7 +1,7 @@
 import { Stage, Role, CandidateFlags } from './types';
-import { isStageDisabled } from './lib/featureFlags';
+import { isStageDisabled, isInterviewProxyTerminologyHidden } from './lib/featureFlags';
 
-export const STAGES: Record<Stage, { label: string; color: string; icon: string }> = {
+export const RAW_STAGES: Record<Stage, { label: string; color: string; icon: string }> = {
   lead_generation:     { label: '1. Lead Generation',      color: '#3B82F6', icon: '◎' },
   sales:               { label: '2. Sales',                color: '#10B981', icon: '◈' },
   cs_qc:               { label: '3. CS QC Call',          color: '#8B5CF6', icon: '◉' },
@@ -21,6 +21,29 @@ export const STAGES: Record<Stage, { label: string; color: string; icon: string 
   not_eligible:        { label: 'Not Eligible',            color: '#F43F5E', icon: '⊘' },
   not_interested:      { label: 'Not Interested',          color: '#6B7280', icon: '✕' },
 };
+
+export const STAGES: Record<Stage, { label: string; color: string; icon: string }> = new Proxy(RAW_STAGES, {
+  get(target, prop: string) {
+    const orig = target[prop as Stage];
+    if (!orig) return undefined;
+    if (prop === 'interviewing' && isInterviewProxyTerminologyHidden()) {
+      return { ...orig, label: '11. Client Session' };
+    }
+    return orig;
+  },
+  ownKeys(target) {
+    return Reflect.ownKeys(target);
+  },
+  getOwnPropertyDescriptor(target, prop) {
+    const desc = Reflect.getOwnPropertyDescriptor(target, prop);
+    if (desc) {
+      if (prop === 'interviewing' && isInterviewProxyTerminologyHidden()) {
+        desc.value = { ...target.interviewing, label: '11. Client Session' };
+      }
+    }
+    return desc;
+  }
+});
 
 export const getActiveStages = (): Record<Stage, { label: string; color: string; icon: string }> => {
   const result: any = {};

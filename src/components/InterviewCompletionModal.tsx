@@ -25,7 +25,7 @@ import {
   generateId, 
   now 
 } from '../services/storage';
-import { isInterviewProxySupportDisabled, isInterviewStaffIdentitiesHidden } from '../lib/featureFlags';
+import { isInterviewProxySupportDisabled, isInterviewStaffIdentitiesHidden, isInterviewProxyTerminologyHidden } from '../lib/featureFlags';
 
 interface InterviewCompletionModalProps {
   isOpen: boolean;
@@ -288,9 +288,11 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
             </div>
             <div>
               <span className="text-[10px] font-black text-accent-blue uppercase tracking-widest">Stage Gate Clearance</span>
-              <h2 className="text-xl font-bold text-text-primary tracking-tight">Interview Completion Form</h2>
+              <h2 className="text-xl font-bold text-text-primary tracking-tight">
+                {isInterviewProxyTerminologyHidden() ? 'Session Completion Form' : 'Interview Completion Form'}
+              </h2>
               <p className="text-xs text-text-secondary mt-0.5">
-                Moving <strong className="text-text-primary">{candidate.full_name}</strong> to Offer requires interview details and Compliance Head approval.
+                Moving <strong className="text-text-primary">{candidate.full_name}</strong> to Offer requires {isInterviewProxyTerminologyHidden() ? 'session' : 'interview'} details and Compliance Head approval.
               </p>
             </div>
           </div>
@@ -309,7 +311,7 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
           <div className="p-3.5 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
             <div className="text-xs text-amber-600 dark:text-amber-400">
-              <span className="font-bold">Compliance Head Review Required:</span> Submitting this form does not immediately place the candidate in the Offer stage. It routes the interview findings to the Compliance Head for review and formal approval.
+              <span className="font-bold">Compliance Head Review Required:</span> Submitting this form does not immediately place the candidate in the Offer stage. It routes the {isInterviewProxyTerminologyHidden() ? 'session' : 'interview'} findings to the Compliance Head for review and formal approval.
             </div>
           </div>
 
@@ -412,7 +414,9 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
             <div className="flex items-center gap-2">
               <Building className="w-4 h-4 text-accent-blue" />
               <h3 className="text-xs font-bold text-text-primary uppercase tracking-wider">
-                {!isInterviewProxySupportDisabled() ? '2. Interview & Offer Details' : 'Interview & Offer Details'}
+                {!isInterviewProxySupportDisabled() 
+                  ? (isInterviewProxyTerminologyHidden() ? '2. Session & Offer Details' : '2. Interview & Offer Details') 
+                  : (isInterviewProxyTerminologyHidden() ? 'Session & Offer Details' : 'Interview & Offer Details')}
               </h3>
             </div>
 
@@ -447,7 +451,7 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
 
               <div>
                 <label className="text-xs font-bold text-text-muted uppercase block mb-1">
-                  Interview Round
+                  {isInterviewProxyTerminologyHidden() ? 'Session Round' : 'Interview Round'}
                 </label>
                 <select
                   value={roundLabel}
@@ -461,13 +465,13 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
                   <option value="Managerial Round">Managerial Round</option>
                   <option value="HR / Culture Fit">HR / Culture Fit</option>
                   <option value="Final Round">Final Round</option>
-                  <option value="Client Interview">Client Interview</option>
+                  <option value="Client Interview">{isInterviewProxyTerminologyHidden() ? 'Client Discussion' : 'Client Interview'}</option>
                 </select>
               </div>
 
               <div>
                 <label className="text-xs font-bold text-text-muted uppercase block mb-1">
-                  Interview Date <span className="text-rose-500">*</span>
+                  {isInterviewProxyTerminologyHidden() ? 'Session Date' : 'Interview Date'} <span className="text-rose-500">*</span>
                 </label>
                 <input 
                   type="date"
@@ -480,7 +484,7 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
 
               <div>
                 <label className="text-xs font-bold text-text-muted uppercase block mb-1">
-                  Interview Time / Slot
+                  {isInterviewProxyTerminologyHidden() ? 'Session Time / Slot' : 'Interview Time / Slot'}
                 </label>
                 <input 
                   type="text"
@@ -557,14 +561,14 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-emerald-500" />
               <h3 className="text-xs font-bold text-text-primary uppercase tracking-wider">
-                3. Interview Feedback, Remarks & Questions
+                {isInterviewProxyTerminologyHidden() ? '3. Evaluation Feedback, Remarks & Questions' : '3. Interview Feedback, Remarks & Questions'}
               </h3>
             </div>
 
             <div className="space-y-4">
               <div>
                 <label className="text-xs font-bold text-text-muted uppercase block mb-1">
-                  Interview Feedback & Remarks <span className="text-rose-500">*</span>
+                  {isInterviewProxyTerminologyHidden() ? 'Evaluation Feedback & Remarks' : 'Interview Feedback & Remarks'} <span className="text-rose-500">*</span>
                 </label>
                 <textarea
                   rows={3}
@@ -579,7 +583,7 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-bold text-text-muted uppercase block mb-1">
-                    Key Questions Asked in Interview
+                    {isInterviewProxyTerminologyHidden() ? 'Key Questions Asked in Session' : 'Key Questions Asked in Interview'}
                   </label>
                   <textarea
                     rows={3}

@@ -476,9 +476,12 @@ export const InterviewSupportDashboard: React.FC = () => {
             </div>
             <div>
               <p className="text-xs font-bold text-text-primary">
-                Viewing Interview Support for <span className="text-accent-blue font-extrabold">{returnCandidate?.full_name || 'Candidate'}</span>
+                {isInterviewProxyTerminologyHidden() ? 'Viewing Sessions for ' : 'Viewing Interview Support for '}
+                <span className="text-accent-blue font-extrabold">{returnCandidate?.full_name || 'Candidate'}</span>
               </p>
-              <p className="text-[11px] text-text-secondary">Return directly to Candidate Details & Interview History section</p>
+              <p className="text-[11px] text-text-secondary">
+                {isInterviewProxyTerminologyHidden() ? 'Return directly to Candidate Details & Session History section' : 'Return directly to Candidate Details & Interview History section'}
+              </p>
             </div>
           </div>
           <a
@@ -495,11 +498,11 @@ export const InterviewSupportDashboard: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
           <h1 className="text-3xl sm:text-4xl font-black text-text-primary tracking-tight">
-            {isInterviewProxyTerminologyHidden() ? 'Candidate Interviews' : 'Interview Support System'}
+            {isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support System'}
           </h1>
           <p className="text-text-secondary mt-2 flex items-center gap-2 text-sm sm:text-base">
             <Calendar className="w-4 h-4 text-accent-blue shrink-0" />
-            {isInterviewProxyTerminologyHidden() ? 'Coordinating multi-round candidate interviews and schedules' : 'Coordinating multi-round interviews and proxy scheduling'}
+            {isInterviewProxyTerminologyHidden() ? 'Coordinating multi-round candidate discussions and schedules' : 'Coordinating multi-round interviews and proxy scheduling'}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -521,7 +524,7 @@ export const InterviewSupportDashboard: React.FC = () => {
           { label: 'Today', value: stats.today, icon: Calendar, color: 'text-accent-blue', bg: 'bg-accent-blue/10' },
           { label: 'Pending', value: stats.pending, icon: Clock, color: 'text-accent-amber', bg: 'bg-accent-amber/10' },
           { label: 'Live Now', value: stats.live, icon: Video, color: 'text-accent-red', bg: 'bg-accent-red/10' },
-          { label: 'Booked', value: stats.booked, icon: CheckCircle2, color: 'text-accent-green', bg: 'bg-accent-green/10' },
+          { label: isInterviewProxyTerminologyHidden() ? 'Scheduled' : 'Booked', value: stats.booked, icon: CheckCircle2, color: 'text-accent-green', bg: 'bg-accent-green/10' },
           { label: 'Self Attended', value: stats.self_attended, icon: UserIcon, color: 'text-accent-purple', bg: 'bg-accent-purple/10' },
         ].map((stat, i) => (
           <motion.div 
@@ -556,11 +559,11 @@ export const InterviewSupportDashboard: React.FC = () => {
               <span className="text-[10px] font-black text-accent-blue uppercase tracking-widest">Self-Service Onboarding</span>
             </div>
             <h2 className="text-lg sm:text-xl font-black text-text-primary tracking-tight">
-              {isInterviewProxyTerminologyHidden() ? 'Direct Candidate Interview Form Link' : 'Direct "Interview Support Only" Form Link'}
+              {isInterviewProxyTerminologyHidden() ? 'Direct Candidate Schedule Form Link' : 'Direct "Interview Support Only" Form Link'}
             </h2>
             <p className="text-sm font-medium text-text-secondary max-w-2xl leading-relaxed">
               {isInterviewProxyTerminologyHidden()
-                ? 'If only Interview Support is selected as the plan, copy this link to send to the candidate. They can fill in all candidate and job details themselves, pick an available slot, and lock their interview time directly.'
+                ? 'Copy this link to send to the candidate. They can fill in their details directly, pick an available slot, and confirm their schedule.'
                 : 'If only **Interview Support** is selected as the plan, copy this link to send to the candidate. They can fill in all candidate and job details themselves, pick a slot, lock it instantly to prevent double-booking conflicts, and the system automatically assigns the request to the Proxy Team of experts.'}
             </p>
           </div>
@@ -573,7 +576,7 @@ export const InterviewSupportDashboard: React.FC = () => {
             <button
               onClick={() => {
                 navigator.clipboard.writeText(`${window.location.origin}/#book-interview/interview-support-only`);
-                showToast('Direct Interview Support link copied!', 'success');
+                showToast(isInterviewProxyTerminologyHidden() ? 'Direct schedule link copied!' : 'Direct Interview Support link copied!', 'success');
               }}
               className="px-6 py-3 bg-accent-blue text-white text-sm font-bold rounded-xl hover:bg-accent-blue/90 transition-all flex items-center gap-1.5 h-12 shrink-0 active:scale-95 shadow-lg shadow-accent-blue/10"
             >
@@ -603,7 +606,11 @@ export const InterviewSupportDashboard: React.FC = () => {
                   )}
                 >
                   {tab === 'analytics' && <BarChart2 className="w-4 h-4" />}
-                  {tab.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
+                  {tab === 'pending_bookings' && isInterviewProxyTerminologyHidden() 
+                    ? 'Pending Schedules' 
+                    : tab === 'booked' && isInterviewProxyTerminologyHidden()
+                    ? 'Scheduled'
+                    : tab.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
                 </button>
               );
             })}

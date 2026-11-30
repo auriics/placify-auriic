@@ -20,7 +20,7 @@ import { Candidate, InterviewOfferRequest, User } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { isComplianceHead } from '../lib/permissions';
-import { isOfferStageDisabled, isInterviewProxySupportDisabled, isInterviewStaffIdentitiesHidden } from '../lib/featureFlags';
+import { isOfferStageDisabled, isInterviewProxySupportDisabled, isInterviewStaffIdentitiesHidden, isInterviewProxyTerminologyHidden } from '../lib/featureFlags';
 import { 
   updateInterviewOfferRequest, 
   updateCandidate, 
@@ -248,7 +248,9 @@ export const ComplianceOfferApprovalModal: React.FC<ComplianceOfferApprovalModal
                   {request.status.replace(/_/g, ' ')}
                 </span>
               </div>
-              <h2 className="text-xl font-bold text-text-primary tracking-tight mt-1">Interview-to-Offer Clearance</h2>
+              <h2 className="text-xl font-bold text-text-primary tracking-tight mt-1">
+                {isInterviewProxyTerminologyHidden() ? 'Session-to-Offer Clearance' : 'Interview-to-Offer Clearance'}
+              </h2>
               <p className="text-xs text-text-secondary">
                 Candidate: <strong className="text-text-primary">{candidate.full_name}</strong> ({candidate.id})
               </p>
@@ -341,7 +343,9 @@ export const ComplianceOfferApprovalModal: React.FC<ComplianceOfferApprovalModal
           <div className="p-4 bg-bg-tertiary/40 border border-border-primary rounded-2xl space-y-3">
             <div className="flex items-center gap-2">
               <Building className="w-4 h-4 text-accent-blue" />
-              <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider">Interview & Offer Specifics</h4>
+              <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider">
+                {isInterviewProxyTerminologyHidden() ? 'Session & Offer Specifics' : 'Interview & Offer Specifics'}
+              </h4>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -358,7 +362,9 @@ export const ComplianceOfferApprovalModal: React.FC<ComplianceOfferApprovalModal
                 <span className="text-text-primary font-medium">{request.interview_details?.round_label || 'N/A'}</span>
               </div>
               <div>
-                <span className="text-text-muted font-bold block">Interview Date & Time</span>
+                <span className="text-text-muted font-bold block">
+                  {isInterviewProxyTerminologyHidden() ? 'Session Date & Time' : 'Interview Date & Time'}
+                </span>
                 <span className="text-text-primary font-medium">
                   {request.interview_details?.interview_date || 'N/A'} {request.interview_details?.interview_time || ''}
                 </span>
@@ -392,7 +398,9 @@ export const ComplianceOfferApprovalModal: React.FC<ComplianceOfferApprovalModal
           <div className="p-4 bg-bg-tertiary/40 border border-border-primary rounded-2xl space-y-3">
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-emerald-500" />
-              <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider">Interview Feedback & Evaluation</h4>
+              <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider">
+                {isInterviewProxyTerminologyHidden() ? 'Session Feedback & Evaluation' : 'Interview Feedback & Evaluation'}
+              </h4>
             </div>
 
             <div className="space-y-3 text-xs">
@@ -405,7 +413,9 @@ export const ComplianceOfferApprovalModal: React.FC<ComplianceOfferApprovalModal
 
               {request.questions_asked && (
                 <div>
-                  <span className="text-text-muted font-bold block mb-1">Questions Asked in Interview:</span>
+                  <span className="text-text-muted font-bold block mb-1">
+                    {isInterviewProxyTerminologyHidden() ? 'Questions Asked in Session:' : 'Questions Asked in Interview:'}
+                  </span>
                   <div className="p-3 bg-bg-secondary rounded-xl border border-border-primary text-text-secondary whitespace-pre-line leading-relaxed">
                     {request.questions_asked}
                   </div>

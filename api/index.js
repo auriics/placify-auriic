@@ -1592,7 +1592,7 @@ function canUserAccessCandidate(candidate, user, teamUsers = []) {
 }
 
 // src/constants.ts
-var STAGES = {
+var RAW_STAGES = {
   lead_generation: { label: "1. Lead Generation", color: "#3B82F6", icon: "\u25CE" },
   sales: { label: "2. Sales", color: "#10B981", icon: "\u25C8" },
   cs_qc: { label: "3. CS QC Call", color: "#8B5CF6", icon: "\u25C9" },
@@ -1612,6 +1612,28 @@ var STAGES = {
   not_eligible: { label: "Not Eligible", color: "#F43F5E", icon: "\u2298" },
   not_interested: { label: "Not Interested", color: "#6B7280", icon: "\u2715" }
 };
+var STAGES = new Proxy(RAW_STAGES, {
+  get(target, prop) {
+    const orig = target[prop];
+    if (!orig) return void 0;
+    if (prop === "interviewing" && isInterviewProxyTerminologyHidden()) {
+      return { ...orig, label: "11. Client Session" };
+    }
+    return orig;
+  },
+  ownKeys(target) {
+    return Reflect.ownKeys(target);
+  },
+  getOwnPropertyDescriptor(target, prop) {
+    const desc = Reflect.getOwnPropertyDescriptor(target, prop);
+    if (desc) {
+      if (prop === "interviewing" && isInterviewProxyTerminologyHidden()) {
+        desc.value = { ...target.interviewing, label: "11. Client Session" };
+      }
+    }
+    return desc;
+  }
+});
 var BASE_TRANSITIONS = {
   lead_generation: ["sales", "not_eligible"],
   sales: ["cs_qc", "not_interested", "not_eligible"],

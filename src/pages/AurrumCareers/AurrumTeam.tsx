@@ -33,6 +33,7 @@ import { subscribeToCollection, generateId } from '../../services/storage';
 import { User, UserRole, isAurrumRole } from '../../types';
 import { Modal } from '../../components/Modal';
 import { cn } from '../../lib/utils';
+import { isInterviewProxyTerminologyHidden } from '../../lib/featureFlags';
 import { AurrumFlowHeader } from './AurrumFlowHeader';
 
 const cleanUserForFirestore = (userObj: Record<string, any>): User => {
@@ -45,13 +46,13 @@ const cleanUserForFirestore = (userObj: Record<string, any>): User => {
   return cleaned as User;
 };
 
-const AURRUM_ROLES: {
+const getAurrumRoles = (): {
   value: 'aurrum_admin' | 'aurrum_sales' | 'aurrum_team';
   label: string;
   badge: string;
   description: string;
   modules: string[];
-}[] = [
+}[] => [
   {
     value: 'aurrum_admin',
     label: 'Aurrum Admin',
@@ -62,7 +63,7 @@ const AURRUM_ROLES: {
       'Aurrum Dashboard',
       'Aurrum Candidates & Candidate Journey Dashboard',
       'Aurrum Sales & 15-Day Free Trial Management',
-      'Aurrum Interview Support',
+      isInterviewProxyTerminologyHidden() ? 'Aurrum Candidate Discussions' : 'Aurrum Interview Support',
       'Aurrum Team & Role Management',
     ],
   },
@@ -76,23 +77,26 @@ const AURRUM_ROLES: {
       'Aurrum Dashboard',
       'Aurrum Candidates & Candidate Journey Dashboard',
       'Aurrum Sales & 15-Day Free Trial Management',
-      'Aurrum Interview Support',
+      isInterviewProxyTerminologyHidden() ? 'Aurrum Candidate Discussions' : 'Aurrum Interview Support',
     ],
   },
   {
     value: 'aurrum_team',
     label: 'Aurrum Team',
-    badge: 'Operations & Support',
-    description:
-      'Access to Aurrum Careers candidate journey tracking, activities, updates, and Interview Support coordination.',
+    badge: isInterviewProxyTerminologyHidden() ? 'Operations & Coordination' : 'Operations & Support',
+    description: isInterviewProxyTerminologyHidden()
+      ? 'Access to Aurrum Careers candidate journey tracking, activities, updates, and discussion coordination.'
+      : 'Access to Aurrum Careers candidate journey tracking, activities, updates, and Interview Support coordination.',
     modules: [
       'Aurrum Dashboard',
       'Aurrum Candidates & Candidate Journey Dashboard',
       'Aurrum Sales',
-      'Aurrum Interview Support',
+      isInterviewProxyTerminologyHidden() ? 'Aurrum Candidate Discussions' : 'Aurrum Interview Support',
     ],
   },
 ];
+
+const AURRUM_ROLES = getAurrumRoles();
 
 export const AurrumTeam: React.FC = () => {
   const { user, isAuthReady } = useAuth();
