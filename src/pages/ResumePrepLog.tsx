@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { isInterviewProxyTerminologyHidden } from '../lib/featureFlags';
 import { useAuth } from '../contexts/AuthContext';
 import { subscribeToCollection, generateId, addNotification } from '../services/storage';
 import { ResumePrepRequest, Candidate, User } from '../types';
@@ -508,7 +509,7 @@ export const ResumePrepLog: React.FC = () => {
           )}
         >
           <HelpCircle className="w-5 h-5" />
-          Interview Question Log
+          {isInterviewProxyTerminologyHidden() ? 'Technical Question Log' : 'Interview Question Log'}
           {activeTab === 'interview_questions' && (
             <motion.div layoutId="prepTabLine" className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent-blue" />
           )}
@@ -521,7 +522,7 @@ export const ResumePrepLog: React.FC = () => {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted" />
           <input 
             type="text"
-            placeholder={`Search ${activeTab === 'resume_understanding' ? 'resume analysis' : 'interview logs'}...`}
+            placeholder={`Search ${activeTab === 'resume_understanding' ? 'resume analysis' : (isInterviewProxyTerminologyHidden() ? 'question logs' : 'interview logs')}...`}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-12 pr-4 py-3 bg-bg-secondary border border-border-primary rounded-2xl focus:outline-none focus:ring-2 focus:ring-accent-blue/20 transition-all text-sm font-medium"

@@ -131,7 +131,7 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
     // Validations
     if (!isInterviewProxySupportDisabled() && !isInterviewStaffIdentitiesHidden()) {
       if (!proxyPersonName.trim()) {
-        showToast('Please specify the Proxy Person name', 'error');
+        showToast(isInterviewProxyTerminologyHidden() ? 'Please specify the Coordinator name' : 'Please specify the Proxy Person name', 'error');
         return;
       }
     }
@@ -144,11 +144,11 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
       return;
     }
     if (!interviewDate) {
-      showToast('Please specify the Interview Date', 'error');
+      showToast(isInterviewProxyTerminologyHidden() ? 'Please specify the Session Date' : 'Please specify the Interview Date', 'error');
       return;
     }
     if (!feedbackAndRemarks.trim()) {
-      showToast('Please provide Interview Feedback and Remarks', 'error');
+      showToast(isInterviewProxyTerminologyHidden() ? 'Please provide Evaluation Feedback and Remarks' : 'Please provide Interview Feedback and Remarks', 'error');
       return;
     }
 
@@ -261,7 +261,7 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
         console.warn('Could not send offer submission notification email:', emailErr);
       }
 
-      showToast('Interview completion report submitted! Sent to Compliance Head for approval.', 'success');
+      showToast(isInterviewProxyTerminologyHidden() ? 'Session completion report submitted! Sent to Compliance Head for approval.' : 'Interview completion report submitted! Sent to Compliance Head for approval.', 'success');
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -328,7 +328,7 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-bold text-text-muted uppercase block mb-1">
-                    Select Proxy Person <span className="text-rose-500">*</span>
+                    Select {isInterviewProxyTerminologyHidden() ? 'Coordinator' : 'Proxy Person'} <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={selectedProxyId}
@@ -337,7 +337,7 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
                   >
                     <option value="">-- Choose from Team --</option>
                     {proxyUsers.length > 0 && (
-                      <optgroup label="Dedicated Proxy Team">
+                      <optgroup label={isInterviewProxyTerminologyHidden() ? "Dedicated Specialist Team" : "Dedicated Proxy Team"}>
                         {proxyUsers.map(u => (
                           <option key={u.id} value={u.id}>{u.display_name} ({u.username})</option>
                         ))}
@@ -348,18 +348,18 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
                         <option key={u.id} value={u.id}>{u.display_name} - {u.role}</option>
                       ))}
                     </optgroup>
-                    <option value="custom">Other / External Proxy (Enter Name)</option>
-                    <option value="none">No Proxy (Candidate Self Attended)</option>
+                    <option value="custom">{isInterviewProxyTerminologyHidden() ? "Other / External Coordinator" : "Other / External Proxy (Enter Name)"}</option>
+                    <option value="none">{isInterviewProxyTerminologyHidden() ? "Self Attended" : "No Proxy (Candidate Self Attended)"}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="text-xs font-bold text-text-muted uppercase block mb-1">
-                    Proxy Person's Name <span className="text-rose-500">*</span>
+                    {isInterviewProxyTerminologyHidden() ? "Coordinator's Name" : "Proxy Person's Name"} <span className="text-rose-500">*</span>
                   </label>
                   <input 
                     type="text"
-                    placeholder="Full name of proxy support person"
+                    placeholder={isInterviewProxyTerminologyHidden() ? "Full name of coordinator" : "Full name of proxy support person"}
                     value={proxyPersonName}
                     onChange={e => setProxyPersonName(e.target.value)}
                     required
@@ -395,11 +395,11 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
 
                 <div>
                   <label className="text-xs font-bold text-text-muted uppercase block mb-1">
-                    Proxy Support Remarks
+                    {isInterviewProxyTerminologyHidden() ? 'Coordinator Remarks' : 'Proxy Support Remarks'}
                   </label>
                   <input 
                     type="text"
-                    placeholder="Notes on proxy setup, audio/video, coaching, etc."
+                    placeholder={isInterviewProxyTerminologyHidden() ? "Notes on session setup, audio/video, coaching, etc." : "Notes on proxy setup, audio/video, coaching, etc."}
                     value={proxySupportNotes}
                     onChange={e => setProxySupportNotes(e.target.value)}
                     className="w-full p-2.5 text-xs bg-bg-secondary rounded-xl border border-border-primary text-text-primary focus:outline-none focus:border-accent-blue"
@@ -587,7 +587,7 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
                   </label>
                   <textarea
                     rows={3}
-                    placeholder="List the technical / behavioral questions asked during the round..."
+                    placeholder={isInterviewProxyTerminologyHidden() ? "List the technical / behavioral questions asked during the session..." : "List the technical / behavioral questions asked during the round..."}
                     value={questionsAsked}
                     onChange={e => setQuestionsAsked(e.target.value)}
                     className="w-full p-3 text-xs bg-bg-secondary rounded-xl border border-border-primary text-text-primary focus:outline-none focus:border-accent-blue resize-y"

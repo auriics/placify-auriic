@@ -176,6 +176,14 @@ export const isPipelineInterviewingDisabled = (): boolean => {
 };
 
 /**
+ * Checks whether interview action buttons (Reassign Proxy, Trigger Reschedule) should be hidden.
+ * Covered directly by HIDE_INTERVIEW_PROXY_TERMINOLOGY and master DISABLE_INTERVIEW_PROXY_SUPPORT.
+ */
+export const isInterviewActionButtonsHidden = (): boolean => {
+  return isInterviewProxyTerminologyHidden();
+};
+
+/**
  * Sanitizes status labels when proxy terminology is hidden
  */
 export const formatSanitizedInterviewStatus = (status?: string | null): string => {
@@ -187,4 +195,20 @@ export const formatSanitizedInterviewStatus = (status?: string | null): string =
   }
   return status.replace(/_/g, ' ');
 };
+
+/**
+ * Sanitizes round and session labels when proxy terminology is hidden
+ */
+export const sanitizeRoundLabel = (label?: string | null): string => {
+  if (!label) return isInterviewProxyTerminologyHidden() ? 'Session' : 'Round';
+  if (!isInterviewProxyTerminologyHidden()) return label;
+  return label
+    .replace(/\binterview\b/gi, 'Session')
+    .replace(/\binterviews\b/gi, 'Sessions')
+    .replace(/\bround\b/gi, 'Session')
+    .replace(/\brounds\b/gi, 'Sessions')
+    .replace(/\bproxy\b/gi, 'Specialist')
+    .replace(/\bsupport\b/gi, 'Coordination');
+};
+
 

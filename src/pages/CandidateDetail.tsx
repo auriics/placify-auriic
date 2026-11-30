@@ -31,7 +31,8 @@ import {
   isAurrumRestrictedForUser,
   isInterviewStaffIdentitiesHidden,
   isInterviewProxyTerminologyHidden,
-  formatSanitizedInterviewStatus
+  formatSanitizedInterviewStatus,
+  sanitizeRoundLabel
 } from '../lib/featureFlags';
 import { 
   ArrowLeft, 
@@ -1451,12 +1452,12 @@ export const CandidateDetail: React.FC = () => {
   };
 
   const handleDeleteInterview = async (id: string, int?: InterviewSupportRequest) => {
-    if (!window.confirm(isInterviewProxyTerminologyHidden() ? 'Are you sure you want to delete this session record?' : 'Are you sure you want to delete this interview record?')) return;
+    if (!window.confirm(isInterviewProxyTerminologyHidden() ? 'Are you sure you want to delete this record?' : 'Are you sure you want to delete this interview record?')) return;
     try {
       await deleteInterviewSupportRequest(id, user, candidate, allUsers);
-      showToast(isInterviewProxyTerminologyHidden() ? 'Session record deleted' : 'Interview record deleted', 'success');
+      showToast(isInterviewProxyTerminologyHidden() ? 'Record deleted' : 'Interview record deleted', 'success');
     } catch (error) {
-      showToast(error?.message || (isInterviewProxyTerminologyHidden() ? 'Failed to delete session record' : 'Failed to delete interview record'), 'error');
+      showToast(error?.message || (isInterviewProxyTerminologyHidden() ? 'Failed to delete record' : 'Failed to delete interview record'), 'error');
     }
   };
 
@@ -4128,7 +4129,7 @@ export const CandidateDetail: React.FC = () => {
 
                               {intRounds.length > 0 && (
                                 <span className="text-[11px] font-bold text-accent-blue">
-                                  {intRounds.length} {intRounds.length === 1 ? 'Round' : 'Rounds'}
+                                  {intRounds.length} {intRounds.length === 1 ? (isInterviewProxyTerminologyHidden() ? 'Session' : 'Round') : (isInterviewProxyTerminologyHidden() ? 'Sessions' : 'Rounds')}
                                 </span>
                               )}
                             </div>
@@ -4142,7 +4143,7 @@ export const CandidateDetail: React.FC = () => {
                                 <button
                                   onClick={() => handleDeleteInterview(int.id, int)}
                                   className="p-1.5 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all cursor-pointer"
-                                  title={isInterviewProxyTerminologyHidden() ? "Delete Session Request" : "Delete Interview Request"}
+                                  title={isInterviewProxyTerminologyHidden() ? "Delete" : "Delete Interview Request"}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -4201,7 +4202,7 @@ export const CandidateDetail: React.FC = () => {
                                       <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div className="flex items-center gap-2">
                                           <span className="text-xs font-black text-text-primary">
-                                            {round.round_label || `Round ${rIdx + 1}`}
+                                            {sanitizeRoundLabel(round.round_label) || (isInterviewProxyTerminologyHidden() ? `Session ${rIdx + 1}` : `Round ${rIdx + 1}`)}
                                           </span>
                                           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-bg-tertiary text-text-secondary border border-border-primary uppercase">
                                             {round.round_type || 'technical'}
@@ -4245,7 +4246,7 @@ export const CandidateDetail: React.FC = () => {
                                           <div className="flex items-center gap-1.5 text-text-primary font-bold">
                                             <UserIcon className="w-3.5 h-3.5 text-accent-blue" />
                                             <span className="text-text-muted font-normal text-[11px]">{isInterviewProxyTerminologyHidden() ? 'Evaluator:' : 'Interviewer:'}</span>
-                                            <span>{proxyUser?.display_name || 'Pending Proxy Assignment'}</span>
+                                            <span>{proxyUser?.display_name || (isInterviewProxyTerminologyHidden() ? 'Pending Assignment' : 'Pending Proxy Assignment')}</span>
                                           </div>
                                         )}
 

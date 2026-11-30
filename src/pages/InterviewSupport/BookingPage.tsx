@@ -41,7 +41,7 @@ import { InterviewTimeDisplay } from '../../components/InterviewTimeDisplay';
 import { syncInterviewRoundToGoogleCalendar } from '../../services/calendarService';
 import { findBestProxyForWindow, isProxyUser, resolveBestSlotForBooking, validateInterviewTimeWindow, INTERVIEW_SCHEDULING_WINDOW_MESSAGE } from '../../services/interviewService';
 import { isDateOfficeClosedSync } from '../../services/holidayService';
-import { isInterviewProxyTerminologyHidden, isInterviewStaffIdentitiesHidden } from '../../lib/featureFlags';
+import { isInterviewProxyTerminologyHidden, isInterviewStaffIdentitiesHidden, sanitizeRoundLabel } from '../../lib/featureFlags';
 
 const DetailCard: React.FC<{ label: string; value: string | undefined; icon: any }> = ({ label, value, icon: Icon }) => (
   <div className="flex items-center gap-5 p-5 bg-bg-tertiary rounded-[24px] border border-border-primary shadow-sm hover:border-accent-blue/30 transition-all">
@@ -800,7 +800,9 @@ export const BookingPage: React.FC = () => {
                 <span className="w-8 h-8 rounded-xl bg-accent-blue flex items-center justify-center">
                   <Calendar className="w-4 h-4 text-white" />
                 </span>
-                <span className="text-[10px] font-black text-text-muted uppercase tracking-[0.4em]">Interview Support System</span>
+                <span className="text-[10px] font-black text-text-muted uppercase tracking-[0.4em]">
+                  {isInterviewProxyTerminologyHidden() ? "Candidate Coordination System" : "Interview Support System"}
+                </span>
               </div>
               <h1 className="text-3xl sm:text-5xl font-black text-text-primary tracking-tight leading-[1.1]">
                 {isInterviewProxyTerminologyHidden() ? (
@@ -872,7 +874,9 @@ export const BookingPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black text-text-muted uppercase tracking-widest px-1">Interview Company *</label>
+                  <label className="text-[10px] font-black text-text-muted uppercase tracking-widest px-1">
+                    {isInterviewProxyTerminologyHidden() ? 'Hiring Company *' : 'Interview Company *'}
+                  </label>
                   <input 
                     required
                     type="text"
@@ -993,7 +997,9 @@ export const BookingPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-black text-text-muted uppercase tracking-widest px-1">Interview Date *</label>
+                    <label className="text-[10px] font-black text-text-muted uppercase tracking-widest px-1">
+                      {isInterviewProxyTerminologyHidden() ? 'Session Date *' : 'Interview Date *'}
+                    </label>
                     <input 
                       required
                       type="date"
@@ -1072,7 +1078,9 @@ export const BookingPage: React.FC = () => {
             <div className="lg:col-span-5 lg:sticky lg:top-8 font-sans">
               <div className="bg-bg-secondary rounded-3xl sm:rounded-[40px] md:rounded-[60px] p-6 sm:p-10 border border-border-primary shadow-2xl space-y-8 overflow-hidden relative">
                 <div className="relative z-10 space-y-8">
-                  <h2 className="text-2xl font-black text-text-primary tracking-tight">Review Support Details</h2>
+                  <h2 className="text-2xl font-black text-text-primary tracking-tight">
+                    {isInterviewProxyTerminologyHidden() ? 'Review Schedule Details' : 'Review Support Details'}
+                  </h2>
                   
                   <div className="space-y-6">
                     <div className="flex items-center gap-5">
@@ -1131,7 +1139,7 @@ export const BookingPage: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2 text-xs font-bold text-text-secondary">
                       <CheckCircle2 className="w-4 h-4 text-accent-green" />
-                      {isInterviewProxyTerminologyHidden() ? "Assigned to Interview Specialist Team" : "Assigned to expert Proxy Team"}
+                      {isInterviewProxyTerminologyHidden() ? "Assigned to Coordination Specialist Team" : "Assigned to expert Proxy Team"}
                     </div>
                   </div>
 
@@ -1182,10 +1190,13 @@ export const BookingPage: React.FC = () => {
               <span className="w-8 h-8 rounded-xl bg-accent-blue flex items-center justify-center">
                 <Calendar className="w-4 h-4 text-white" />
               </span>
-              <span className="text-[10px] font-black text-text-muted uppercase tracking-[0.4em]">Interview Support System</span>
+              <span className="text-[10px] font-black text-text-muted uppercase tracking-[0.4em]">
+                {isInterviewProxyTerminologyHidden() ? "Candidate Coordination System" : "Interview Support System"}
+              </span>
             </div>
             <h1 className="text-3xl sm:text-5xl font-black text-text-primary tracking-tight leading-[1.1]">
-              Confirm your rounds at <span className="text-accent-blue">{request?.interview_company_name}</span>
+              {isInterviewProxyTerminologyHidden() ? 'Confirm your session at ' : 'Confirm your rounds at '}
+              <span className="text-accent-blue">{request?.interview_company_name}</span>
             </h1>
             <div className="flex flex-wrap gap-4 sm:gap-6 text-sm">
               <div className="flex items-center gap-2 text-text-secondary">
@@ -1216,8 +1227,14 @@ export const BookingPage: React.FC = () => {
         <div className="bg-bg-secondary rounded-3xl sm:rounded-[40px] md:rounded-[60px] p-6 sm:p-12 border border-border-primary shadow-2xl space-y-8 sm:space-y-10">
           <div className="flex flex-col md:flex-row gap-12">
             <div className="flex-1 space-y-8 font-sans">
-              <h2 className="text-3xl font-black text-text-primary tracking-tight">Scheduled Interview Timeline</h2>
-              <p className="text-sm text-text-secondary font-medium leading-relaxed font-sans">Below are the custom rounds scheduled on your behalf by your recruitment specialist. Please check your calendar and acknowledge schedule receipt below.</p>
+              <h2 className="text-3xl font-black text-text-primary tracking-tight">
+                {isInterviewProxyTerminologyHidden() ? 'Scheduled Session Timeline' : 'Scheduled Interview Timeline'}
+              </h2>
+              <p className="text-sm text-text-secondary font-medium leading-relaxed font-sans">
+                {isInterviewProxyTerminologyHidden()
+                  ? 'Below are the details scheduled on your behalf by your recruitment specialist. Please check your calendar and acknowledge schedule receipt below.'
+                  : 'Below are the custom rounds scheduled on your behalf by your recruitment specialist. Please check your calendar and acknowledge schedule receipt below.'}
+              </p>
               
               <div className="space-y-4">
                 <div className="bg-bg-tertiary/60 p-6 rounded-[32px] border border-border-primary/50 relative overflow-hidden flex items-center gap-4">
@@ -1225,7 +1242,7 @@ export const BookingPage: React.FC = () => {
                      <Clock className="w-6 h-6" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-text-primary uppercase tracking-wider">{round?.round_label}</h3>
+                    <h3 className="text-sm font-black text-text-primary uppercase tracking-wider">{sanitizeRoundLabel(round?.round_label)}</h3>
                     <div className="mt-2">
                       <InterviewTimeDisplay
                         startTime={round?.booked_slot_time}
@@ -1261,7 +1278,7 @@ export const BookingPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2 text-xs font-bold text-text-secondary">
                     <CheckCircle2 className="w-4 h-4 text-accent-green" />
-                    {isInterviewProxyTerminologyHidden() ? "Interview Specialist Confirmed" : "Proxy Allocation Confirmed"}
+                    {isInterviewProxyTerminologyHidden() ? "Coordination Specialist Confirmed" : "Proxy Allocation Confirmed"}
                   </div>
                   <div className="flex items-center gap-2 text-xs font-bold text-text-secondary">
                     <CheckCircle2 className="w-4 h-4 text-accent-green" />

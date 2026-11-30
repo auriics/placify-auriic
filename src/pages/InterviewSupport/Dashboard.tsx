@@ -8,7 +8,9 @@ import {
   isInterviewStaffIdentitiesHidden,
   isInterviewContactDetailsHidden,
   isSimplifiedInterviewDetailsEnabled,
-  formatSanitizedInterviewStatus
+  formatSanitizedInterviewStatus,
+  isInterviewActionButtonsHidden,
+  sanitizeRoundLabel
 } from '../../lib/featureFlags';
 import { isAurrumRole } from '../../types';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -443,14 +445,14 @@ export const InterviewSupportDashboard: React.FC = () => {
   };
 
   const handleDeleteRequest = async (requestId: string, cand?: Candidate | null) => {
-    if (!window.confirm("ARE YOU SURE? This will permanently delete this interview request and all associated rounds, links, and feedback. This action CANNOT be undone.")) return;
+    if (!window.confirm(isInterviewProxyTerminologyHidden() ? "ARE YOU SURE? This will permanently delete this record and all associated rounds, links, and feedback. This action CANNOT be undone." : "ARE YOU SURE? This will permanently delete this interview request and all associated rounds, links, and feedback. This action CANNOT be undone.")) return;
     
     try {
       await deleteInterviewSupportRequest(requestId, user, cand, team);
-      showToast('Interview request deleted successfully', 'success');
+      showToast(isInterviewProxyTerminologyHidden() ? 'Record deleted successfully' : 'Interview request deleted successfully', 'success');
     } catch (error: any) {
       console.error(error);
-      showToast(error?.message || 'Failed to delete interview request', 'error');
+      showToast(error?.message || (isInterviewProxyTerminologyHidden() ? 'Failed to delete record' : 'Failed to delete interview request'), 'error');
     }
   };
 
@@ -465,7 +467,7 @@ export const InterviewSupportDashboard: React.FC = () => {
   return (
     <div className="space-y-8 pb-20">
       {/* Real-time Proxy Leave Alert Banner (Hidden from Lead and Sales) */}
-      <ProxyLeaveBanner team={team} contextTitle="Interview Support Live Notice" />
+      <ProxyLeaveBanner team={team} contextTitle={isInterviewProxyTerminologyHidden() ? "Schedule Notice" : "Interview Support Live Notice"} />
 
       {/* Navigation Return Banner if accessed from Candidate Details */}
       {fromCandidateId && (
@@ -635,12 +637,14 @@ export const InterviewSupportDashboard: React.FC = () => {
             <div className="md:w-64">
                <Select
                   options={[
-                    { value: 'all', label: 'All Proxies' },
+                    { value: 'all', label: isInterviewProxyTerminologyHidden() ? 'All Specialists' : 'All Proxies' },
                     ...team.filter(isProxyUser).map(u => ({ value: String(u.id), label: u.display_name }))
                   ]}
                   value={{ 
                     value: selectedProxyId, 
-                    label: selectedProxyId === 'all' ? 'Filter by Proxy...' : team.find(u => String(u.id) === selectedProxyId)?.display_name || 'Filter by Proxy...' 
+                    label: selectedProxyId === 'all' 
+                      ? (isInterviewProxyTerminologyHidden() ? 'Filter by Specialist...' : 'Filter by Proxy...') 
+                      : team.find(u => String(u.id) === selectedProxyId)?.display_name || (isInterviewProxyTerminologyHidden() ? 'Filter by Specialist...' : 'Filter by Proxy...') 
                   }}
                   onChange={(opt: any) => setSelectedProxyId(opt.value)}
                   styles={{
@@ -652,7 +656,7 @@ export const InterviewSupportDashboard: React.FC = () => {
                       borderRadius: '16px',
                     })
                   }}
-                  placeholder="Proxy Filter"
+                  placeholder={isInterviewProxyTerminologyHidden() ? "Specialist Filter" : "Proxy Filter"}
                 />
             </div>
           )}
@@ -882,7 +886,9 @@ export const InterviewSupportDashboard: React.FC = () => {
 
                     {/* Rounds Visualization */}
                     <div className="space-y-3">
-                      <p className="text-[10px] font-black text-text-muted uppercase tracking-[0.2em]">Interview Rounds Lifecycle</p>
+                      <p className="text-[10px] font-black text-text-muted uppercase tracking-[0.2em]">
+                        {isInterviewProxyTerminologyHidden() ? 'Session Stage Lifecycle' : 'Interview Rounds Lifecycle'}
+                      </p>
                       <div className="flex flex-wrap gap-3">
                         {reqRounds.map((round, rIdx) => {
                           const proxy = team.find(u => String(u.id) === String(round.proxy_user_id));
@@ -897,7 +903,9 @@ export const InterviewSupportDashboard: React.FC = () => {
                               )}
                             >
                               <div className="flex justify-between items-start mb-2">
-                                <span className="text-[10px] font-black uppercase tracking-widest text-text-muted">Round {rIdx + 1}: {round.round_label}</span>
+                                <span className="text-[10px] font-black uppercase tracking-widest text-text-muted">
+                                  {isInterviewProxyTerminologyHidden() ? `Part ${rIdx + 1}: ${sanitizeRoundLabel(round.round_label)}` : `Round ${rIdx + 1}: ${round.round_label}`}
+                                </span>
                                 <div className={cn(
                                   "px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase",
                                   round.status === 'confirmed' ? "bg-accent-green/20 text-accent-green" : "bg-bg-secondary text-text-muted"
@@ -1035,7 +1043,7 @@ export const InterviewSupportDashboard: React.FC = () => {
                       </button>
                     )}
 
-                    {canAssignProxy && ['candidate_slot_selected', 'proxy_assigned', 'confirmed', 'live'].includes(req.overall_status) && (
+                    {!isInterviewActionButtonsHidden() && canAssignProxy && ['candidate_slot_selected', 'proxy_assigned', 'confirmed', 'live'].includes(req.overall_status) && (
                       <button 
                         onClick={() => {
                           const round = reqRounds.find(r => r.booked_slot_time && !r.proxy_user_id) || 
@@ -1114,7 +1122,7 @@ export const InterviewSupportDashboard: React.FC = () => {
                       </button>
                     )}
 
-                    {(user?.role === 'jpc_recruiter' || user?.role === 'jpc_marketing' || user?.role === 'administrator' || user?.role === 'jpc_manager' || user?.role === 'jpc_proxy') && (req.overall_status === 'confirmed' || req.overall_status === 'live' || req.overall_status === 'proxy_assigned' || req.overall_status === 'candidate_slot_selected') && (
+                    {!isInterviewActionButtonsHidden() && (user?.role === 'jpc_recruiter' || user?.role === 'jpc_marketing' || user?.role === 'administrator' || user?.role === 'jpc_manager' || user?.role === 'jpc_proxy') && (req.overall_status === 'confirmed' || req.overall_status === 'live' || req.overall_status === 'proxy_assigned' || req.overall_status === 'candidate_slot_selected') && (
                       <button 
                         onClick={() => {
                            const round = reqRounds.find(r => r.status !== 'completed' && r.status !== 'cancelled');
@@ -1167,7 +1175,7 @@ export const InterviewSupportDashboard: React.FC = () => {
                           className="w-full py-3 bg-rose-500/10 text-rose-500 text-[10px] font-black uppercase tracking-widest rounded-xl border border-rose-500/20 hover:bg-rose-500 hover:text-white transition-all flex items-center justify-center gap-2 mb-2"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          Delete Interview
+                          {isInterviewProxyTerminologyHidden() ? 'Delete' : 'Delete Interview'}
                         </button>
                       )}
                       <div className="flex items-center justify-between text-[10px] text-text-muted font-bold px-2">

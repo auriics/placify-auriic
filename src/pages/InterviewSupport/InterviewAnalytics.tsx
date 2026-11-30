@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { isInterviewProxyTerminologyHidden } from '../../lib/featureFlags';
 import { 
   InterviewSupportRequest, 
   InterviewRound, 
@@ -131,15 +132,15 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
       'No Proxy': stats.screening.noProxy,
     },
     {
-      name: 'Interviews',
+      name: isInterviewProxyTerminologyHidden() ? 'Sessions' : 'Interviews',
       'Proxy Support': stats.interview.proxy,
       'No Proxy': stats.interview.noProxy,
     },
   ];
 
   const pieData = [
-    { name: 'Proxy Taken', value: stats.overall.proxy },
-    { name: 'No Proxy Support', value: stats.overall.noProxy },
+    { name: isInterviewProxyTerminologyHidden() ? 'Assisted' : 'Proxy Taken', value: stats.overall.proxy },
+    { name: isInterviewProxyTerminologyHidden() ? 'Direct' : 'No Proxy Support', value: stats.overall.noProxy },
   ];
 
   return (
@@ -147,10 +148,12 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
       {/* Analytics Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h2 className="text-3xl font-black text-text-primary tracking-tight">Interview & Screening Tracker</h2>
+          <h2 className="text-3xl font-black text-text-primary tracking-tight">
+            {isInterviewProxyTerminologyHidden() ? 'Session & Screening Tracker' : 'Interview & Screening Tracker'}
+          </h2>
           <p className="text-text-secondary mt-1 flex items-center gap-2">
             <BarChart2 className="w-4 h-4 text-accent-blue" />
-            Performance breakdown and support utilization
+            {isInterviewProxyTerminologyHidden() ? 'Performance breakdown and schedule utilization' : 'Performance breakdown and support utilization'}
           </p>
         </div>
       </div>
@@ -160,7 +163,7 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
         <StatCard 
           label="Screening Total" 
           value={stats.screening.total} 
-          subValue={`${stats.screening.proxyPercent.toFixed(0)}% Proxy Support`}
+          subValue={isInterviewProxyTerminologyHidden() ? `${stats.screening.proxyPercent.toFixed(0)}% Assisted` : `${stats.screening.proxyPercent.toFixed(0)}% Proxy Support`}
           icon={Users}
           color="text-accent-blue"
           bg="bg-accent-blue/10"
@@ -300,7 +303,9 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
                          ) : (
                            <ShieldAlert className="w-5 h-5 text-accent-red mb-1 opacity-50" />
                          )}
-                         <span className="text-[9px] font-black text-text-muted uppercase">{j.screening.hasProxy ? 'Proxy Taken' : 'No Proxy'}</span>
+                         <span className="text-[9px] font-black text-text-muted uppercase">
+                           {j.screening.hasProxy ? (isInterviewProxyTerminologyHidden() ? 'Assisted' : 'Proxy Taken') : (isInterviewProxyTerminologyHidden() ? 'Direct' : 'No Proxy')}
+                         </span>
                       </div>
                     ) : (
                       <span className="text-[10px] font-bold text-text-muted italic">No Screening</span>
@@ -316,13 +321,13 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
                               "w-3 h-3 rounded-full",
                               int.hasProxy ? "bg-accent-green" : "bg-accent-red opacity-30"
                             )}
-                            title={`${int.type}: ${int.hasProxy ? 'Proxy' : 'Self-attended'}`}
+                            title={`${int.type}: ${int.hasProxy ? (isInterviewProxyTerminologyHidden() ? 'Assisted' : 'Proxy') : 'Self-attended'}`}
                           />
                         ))}
                         {j.interviews.length === 0 && <span className="text-[10px] font-bold text-text-muted italic">N/A</span>}
                       </div>
                       <span className="text-[10px] font-bold text-text-muted">
-                        {j.interviews.filter(i => i.hasProxy).length}/{j.interviews.length} Support
+                        {j.interviews.filter(i => i.hasProxy).length}/{j.interviews.length} {isInterviewProxyTerminologyHidden() ? 'Assisted' : 'Support'}
                       </span>
                     </div>
                   </td>

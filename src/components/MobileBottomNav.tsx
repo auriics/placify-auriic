@@ -1,4 +1,4 @@
-import { isPaymentsRevenueDisabled, isAurrumRestrictedForUser } from '../lib/featureFlags';
+import { isPaymentsRevenueDisabled, isAurrumRestrictedForUser, isInterviewProxyTerminologyHidden } from '../lib/featureFlags';
 import React, { useState, useEffect } from 'react';
 import { 
   LayoutDashboard, 
@@ -57,7 +57,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         { label: 'Dashboard', hash: '#aurrum-dashboard', icon: LayoutDashboard },
         { label: 'Candidates', hash: '#aurrum-candidates', icon: Users },
         { label: 'Sales', hash: '#aurrum-sales', icon: TrendingUp },
-        { label: 'Interviews', hash: '#aurrum-interviews', icon: Video },
+        { label: isInterviewProxyTerminologyHidden() ? 'Discussions' : 'Interviews', hash: '#aurrum-interviews', icon: Video },
       ]
     : [
         { label: 'Home', hash: '#dashboard', icon: LayoutDashboard },

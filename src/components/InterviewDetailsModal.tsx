@@ -10,7 +10,9 @@ import {
   isInterviewContactDetailsHidden, 
   isInterviewProxyTerminologyHidden, 
   isSimplifiedInterviewDetailsEnabled, 
-  formatSanitizedInterviewStatus 
+  formatSanitizedInterviewStatus,
+  isInterviewActionButtonsHidden,
+  sanitizeRoundLabel 
 } from '../lib/featureFlags';
 import { InterviewSupportRequest, InterviewRound, Candidate, User, InterviewFeedback, ProxyAvailability } from '../types';
 import { db } from '../firebase';
@@ -322,7 +324,7 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                               {rIndex + 1}
                             </span>
                             <div>
-                              <p className="text-sm font-black text-text-primary capitalize">{round.round_label}</p>
+                              <p className="text-sm font-black text-text-primary capitalize">{sanitizeRoundLabel(round.round_label)}</p>
                               <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest">
                                 Status: {formatSanitizedInterviewStatus(round.status)}
                               </span>
@@ -355,9 +357,9 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                             {!isInterviewStaffIdentitiesHidden() ? (
                               <p className="flex items-center gap-2 font-medium">
                                 <UserIcon className="w-4 h-4 text-accent-blue shrink-0" />
-                                <span className="font-bold text-text-primary">Assigned Proxy:</span>
-                                {proxyUser?.display_name || 'No proxy assigned'}
-                                {canReassignProxy && round.status !== 'completed' && round.status !== 'cancelled' && (
+                                <span className="font-bold text-text-primary">Assigned Specialist:</span>
+                                {proxyUser?.display_name || 'Not assigned'}
+                                {!isInterviewActionButtonsHidden() && canReassignProxy && round.status !== 'completed' && round.status !== 'cancelled' && (
                                   <button
                                     onClick={() => setReassignConfig({ round })}
                                     className="ml-3 px-3 py-1 bg-accent-amber/10 hover:bg-accent-amber/20 border border-accent-amber/30 rounded-lg text-[9px] font-black text-accent-amber uppercase tracking-wider transition-all"
@@ -618,7 +620,9 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
               {/* Support Staff */}
               {!isInterviewStaffIdentitiesHidden() && (
                 <div className="p-6 bg-bg-tertiary border border-border-primary rounded-3xl space-y-4">
-                  <span className="text-[9px] font-black text-accent-purple uppercase tracking-[0.2em] block mb-2">Support Liaison</span>
+                  <span className="text-[9px] font-black text-accent-purple uppercase tracking-[0.2em] block mb-2">
+                    {isInterviewProxyTerminologyHidden() ? 'Client Liaison' : 'Support Liaison'}
+                  </span>
                   
                   <div className="space-y-4">
                     <div>
@@ -637,7 +641,9 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                         <div className="w-6 h-6 rounded-full bg-accent-amber/10 text-accent-amber text-[10px] font-extrabold flex items-center justify-center">
                           CS
                         </div>
-                        <span className="text-xs font-black text-text-primary">{cs?.display_name || 'Support Queue'}</span>
+                        <span className="text-xs font-black text-text-primary">
+                          {cs?.display_name || (isInterviewProxyTerminologyHidden() ? 'Coordination Queue' : 'Support Queue')}
+                        </span>
                       </div>
                     </div>
                   </div>

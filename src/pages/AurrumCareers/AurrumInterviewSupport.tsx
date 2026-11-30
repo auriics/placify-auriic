@@ -37,7 +37,9 @@ import {
   isInterviewStaffIdentitiesHidden,
   isInterviewContactDetailsHidden,
   isSimplifiedInterviewDetailsEnabled,
-  formatSanitizedInterviewStatus
+  formatSanitizedInterviewStatus,
+  isInterviewActionButtonsHidden,
+  sanitizeRoundLabel
 } from '../../lib/featureFlags';
 import {
   Calendar,
@@ -522,7 +524,7 @@ export const AurrumInterviewSupport: React.FC = () => {
         String(user.id)
       );
 
-      showToast('Interview marked for reschedule', 'success');
+      showToast(isInterviewProxyTerminologyHidden() ? 'Marked for reschedule' : 'Interview marked for reschedule', 'success');
     } catch (error) {
       console.error(error);
       showToast('Failed to trigger reschedule', 'error');
@@ -532,17 +534,19 @@ export const AurrumInterviewSupport: React.FC = () => {
   const handleDeleteRequest = async (requestId: string) => {
     if (
       !window.confirm(
-        'Are you sure you want to permanently delete this interview request and all associated rounds, links, and feedback?'
+        isInterviewProxyTerminologyHidden()
+          ? 'Are you sure you want to permanently delete this record and all associated links and feedback?'
+          : 'Are you sure you want to permanently delete this interview request and all associated rounds, links, and feedback?'
       )
     )
       return;
 
     try {
       await deleteInterviewSupportRequest(requestId);
-      showToast('Interview request deleted successfully', 'success');
+      showToast(isInterviewProxyTerminologyHidden() ? 'Record deleted successfully' : 'Interview request deleted successfully', 'success');
     } catch (error) {
       console.error(error);
-      showToast('Failed to delete interview request', 'error');
+      showToast(isInterviewProxyTerminologyHidden() ? 'Failed to delete record' : 'Failed to delete interview request', 'error');
     }
   };
 
@@ -1449,7 +1453,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                           {/* Interview Rounds & Proxy Assignments */}
                           <div className="space-y-2.5">
                             <p className="text-[10px] font-black text-text-muted uppercase tracking-widest">
-                              {isInterviewProxyTerminologyHidden() ? 'Interview Rounds & Schedule' : 'Interview Rounds & Proxy Assignments'}
+                              {isInterviewProxyTerminologyHidden() ? 'Sessions & Schedule' : 'Interview Rounds & Proxy Assignments'}
                             </p>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                               {reqRounds.map((round, rIdx) => {
@@ -1470,7 +1474,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                                   >
                                     <div className="flex justify-between items-start mb-2">
                                       <span className="text-[10px] font-black uppercase tracking-wider text-text-muted">
-                                        Round {rIdx + 1}: {round.round_label}
+                                        {isInterviewProxyTerminologyHidden() ? `Session ${rIdx + 1}: ${sanitizeRoundLabel(round.round_label)}` : `Round ${rIdx + 1}: ${round.round_label}`}
                                       </span>
                                       <span
                                         className={cn(
@@ -1508,9 +1512,9 @@ export const AurrumInterviewSupport: React.FC = () => {
                                           <span className="text-[11px] font-bold text-text-secondary truncate">
                                             {!req.proxy_required
                                               ? 'Self Attended'
-                                              : proxy?.display_name || 'No Proxy Assigned'}
+                                              : proxy?.display_name || (isInterviewProxyTerminologyHidden() ? 'No Specialist Assigned' : 'No Proxy Assigned')}
                                           </span>
-                                          {req.proxy_required && canManageInterviews && (
+                                          {!isInterviewActionButtonsHidden() && req.proxy_required && canManageInterviews && (
                                             <button
                                               onClick={() =>
                                                 setProxyAssignmentConfig({
@@ -1519,7 +1523,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                                                 })
                                               }
                                               className="p-1 hover:bg-amber-500/10 rounded-lg text-amber-500 cursor-pointer"
-                                              title="Assign / Reassign Proxy"
+                                              title={isInterviewProxyTerminologyHidden() ? "Assign Specialist" : "Assign / Reassign Proxy"}
                                             >
                                               <FileEdit className="w-3 h-3" />
                                             </button>
@@ -1599,7 +1603,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                             onClick={() => setSelectedDetailRequest(req)}
                             className="w-full py-3 bg-bg-tertiary text-text-primary text-xs font-bold rounded-xl border border-border-primary hover:bg-bg-primary transition-all cursor-pointer"
                           >
-                            View Interview Details
+                            {isInterviewProxyTerminologyHidden() ? 'View Details' : 'View Interview Details'}
                           </button>
 
                           {canManageInterviews &&
@@ -1623,9 +1627,11 @@ export const AurrumInterviewSupport: React.FC = () => {
                                 className="w-full py-3 bg-amber-500 text-black text-xs font-black rounded-xl hover:bg-amber-400 transition-all flex items-center justify-center gap-2 cursor-pointer"
                               >
                                 <Share2 className="w-3.5 h-3.5" />
-                                {req.proxy_required
-                                  ? 'Share Booking Link'
-                                  : 'Share Interview Link'}
+                                {isInterviewProxyTerminologyHidden()
+                                  ? 'Share Schedule Link'
+                                  : (req.proxy_required
+                                    ? 'Share Booking Link'
+                                    : 'Share Interview Link')}
                               </button>
                             )}
 
@@ -1637,7 +1643,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                               'confirmed',
                               'live',
                               'pending_request',
-                            ].includes(req.overall_status) && (
+                            ].includes(req.overall_status) && !isInterviewActionButtonsHidden() && (
                               <button
                                 onClick={() => {
                                   const round =
@@ -1686,7 +1692,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                                 className="w-full py-3 bg-bg-tertiary text-text-primary text-xs font-bold rounded-xl border border-border-primary hover:bg-bg-primary transition-all flex items-center justify-center gap-2 cursor-pointer"
                               >
                                 <FileSearch className="w-3.5 h-3.5 text-amber-500" />
-                                View Proxy Feedback
+                                {isInterviewProxyTerminologyHidden() ? 'View Technical Feedback' : 'View Proxy Feedback'}
                               </button>
                             )}
 
@@ -1708,11 +1714,11 @@ export const AurrumInterviewSupport: React.FC = () => {
                                 className="w-full py-3 bg-accent-green text-white text-xs font-bold rounded-xl hover:bg-accent-green/90 transition-all flex items-center justify-center gap-2 cursor-pointer"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
-                                Update Interview Result
+                                {isInterviewProxyTerminologyHidden() ? 'Update Final Result' : 'Update Interview Result'}
                               </button>
                             )}
 
-                          {canManageInterviews &&
+                          {!isInterviewActionButtonsHidden() && canManageInterviews &&
                             [
                               'confirmed',
                               'live',
@@ -1741,7 +1747,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                               className="w-full py-2.5 bg-rose-500/10 text-rose-500 text-[10px] font-black uppercase tracking-widest rounded-xl border border-rose-500/20 hover:bg-rose-500 hover:text-white transition-all flex items-center justify-center gap-1.5 mt-1 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                              Delete Request
+                              {isInterviewProxyTerminologyHidden() ? 'Delete' : 'Delete Request'}
                             </button>
                           )}
                         </div>
@@ -1755,10 +1761,12 @@ export const AurrumInterviewSupport: React.FC = () => {
                 <div className="text-center py-24 bg-bg-secondary border border-border-primary border-dashed rounded-3xl">
                   <Calendar className="w-14 h-14 text-text-muted mx-auto mb-4 opacity-25" />
                   <h3 className="text-xl font-black text-text-primary">
-                    No interviews found in this view
+                    {isInterviewProxyTerminologyHidden() ? 'No records found in this view' : 'No interviews found in this view'}
                   </h3>
                   <p className="text-xs text-text-secondary mt-1 max-w-md mx-auto">
-                    Switch tabs above or adjust your proxy/date filters to view other Interview Support records.
+                    {isInterviewProxyTerminologyHidden()
+                      ? 'Switch tabs above or adjust your filters to view other records.'
+                      : 'Switch tabs above or adjust your proxy/date filters to view other Interview Support records.'}
                   </p>
                 </div>
               )}

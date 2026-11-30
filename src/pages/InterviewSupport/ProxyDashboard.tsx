@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { isAurrumRestrictedForUser, isProxyCentralAuriicDisabled } from '../../lib/featureFlags';
+import { isAurrumRestrictedForUser, isProxyCentralAuriicDisabled, isInterviewActionButtonsHidden } from '../../lib/featureFlags';
 import { isAurrumRole } from '../../types';
 import { GoogleAuthProvider, linkWithPopup, signInWithPopup } from 'firebase/auth';
 import { auth, db } from '../../firebase';
@@ -1249,7 +1249,7 @@ export const ProxyDashboard: React.FC = () => {
                           View Evaluation
                         </button>
                       )}
-                      {(round.status === 'booked' || round.status === 'confirmed') && (
+                      {!isInterviewActionButtonsHidden() && (round.status === 'booked' || round.status === 'confirmed') && (
                         <button 
                           onClick={() => handleReschedule(round, request!)}
                           className="flex-1 min-w-[120px] py-3 bg-accent-amber/10 text-accent-amber text-[10px] font-black uppercase tracking-widest rounded-2xl border border-accent-amber/20 hover:bg-accent-amber/20 transition-all flex items-center justify-center gap-2"
@@ -1258,7 +1258,7 @@ export const ProxyDashboard: React.FC = () => {
                           Reschedule
                         </button>
                       )}
-                      {round.status !== 'completed' && round.status !== 'cancelled' && (
+                      {!isInterviewActionButtonsHidden() && round.status !== 'completed' && round.status !== 'cancelled' && (
                         <>
                           <button 
                             onClick={() => setProxyAssignmentConfig({ request: request!, round })}

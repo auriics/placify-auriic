@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { isInterviewProxyTerminologyHidden } from '../lib/featureFlags';
 import { useAuth } from '../contexts/AuthContext';
 import { 
   subscribeToCollection, 
@@ -1709,15 +1710,19 @@ export const TargetDashboard: React.FC = () => {
             {/* Interview support requests */}
             <div className="bg-bg-secondary border border-border-primary rounded-3xl p-6 relative overflow-hidden shadow-sm hover:shadow-md transition-all">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black text-text-muted uppercase tracking-widest">Interview Pipeline</span>
+                <span className="text-[10px] font-black text-text-muted uppercase tracking-widest">
+                  {isInterviewProxyTerminologyHidden() ? 'Discussions Pipeline' : 'Interview Pipeline'}
+                </span>
                 <Clock className="w-5 h-5 text-accent-amber" />
               </div>
               <div className="mt-4 flex items-baseline gap-2">
                 <span className="text-4xl font-black text-text-primary">{recruiterKPIData.interviewCount}</span>
-                <span className="text-xs text-text-muted">Interviews Booked</span>
+                <span className="text-xs text-text-muted">
+                  {isInterviewProxyTerminologyHidden() ? 'Sessions Scheduled' : 'Interviews Booked'}
+                </span>
               </div>
               <p className="mt-2 text-[10px] text-text-secondary leading-normal">
-                Conversion yield of <strong className="text-text-primary font-bold">{recruiterKPIData.interviewConversionRate}%</strong> from filed output to scheduled interviews.
+                Conversion yield of <strong className="text-text-primary font-bold">{recruiterKPIData.interviewConversionRate}%</strong> from filed output to {isInterviewProxyTerminologyHidden() ? 'scheduled sessions' : 'scheduled interviews'}.
               </p>
             </div>
 

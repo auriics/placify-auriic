@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { isInterviewProxyTerminologyHidden } from '../lib/featureFlags';
 import { useAuth } from '../contexts/AuthContext';
 import { subscribeToCollection, saveUser, generateId } from '../services/storage';
 import { Users, UserPlus, Shield, Mail, Phone, MoreVertical, Edit2, Trash2, X, Save, AlertCircle, ShieldCheck, UserCheck, Lock, Copy, TrendingUp, Sparkles, CheckCircle2, Loader2, Sun, Moon } from 'lucide-react';
@@ -82,8 +83,8 @@ const ROLES: {
     label: 'Compliance Head',
     icon: ShieldCheck,
     color: 'text-accent-teal',
-    description: 'Compliance & QC leadership across Auriic CRM and Interview Support.',
-    sidebarModules: ['Dashboard', 'Pipeline', 'Candidates', 'Target Compliance', 'Interview Support'],
+    description: isInterviewProxyTerminologyHidden() ? 'Compliance & QC leadership across Auriic CRM.' : 'Compliance & QC leadership across Auriic CRM and Interview Support.',
+    sidebarModules: ['Dashboard', 'Pipeline', 'Candidates', 'Target Compliance', isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support'],
   },
   {
     value: 'jpc_compliance_person',
@@ -91,7 +92,7 @@ const ROLES: {
     icon: UserCheck,
     color: 'text-accent-teal',
     description: 'Compliance specialist managing candidate QC, applications, and targets.',
-    sidebarModules: ['Dashboard', 'Candidates', 'App Tracker', 'Target Compliance', 'Interview Support'],
+    sidebarModules: ['Dashboard', 'Candidates', 'App Tracker', 'Target Compliance', isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support'],
   },
   {
     value: 'jpc_resume',
@@ -106,8 +107,8 @@ const ROLES: {
     label: 'Recruiter',
     icon: UserCheck,
     color: 'text-accent-green',
-    description: 'Marketing recruiter handling job applications, RTRs, and interview support.',
-    sidebarModules: ['Dashboard', 'Pipeline', 'Candidates', 'App Tracker', 'RTR Log', 'Interview Support'],
+    description: isInterviewProxyTerminologyHidden() ? 'Marketing recruiter handling job applications, RTRs, and candidate discussions.' : 'Marketing recruiter handling job applications, RTRs, and interview support.',
+    sidebarModules: ['Dashboard', 'Pipeline', 'Candidates', 'App Tracker', 'RTR Log', isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support'],
   },
   {
     value: 'jpc_marketing',
@@ -115,23 +116,23 @@ const ROLES: {
     icon: Shield,
     color: 'text-accent-gray',
     description: 'Marketing Team Lead managing recruiter clusters and application velocity.',
-    sidebarModules: ['Dashboard', 'Pipeline', 'Candidates', 'App Tracker', 'Interview Support', 'Team'],
+    sidebarModules: ['Dashboard', 'Pipeline', 'Candidates', 'App Tracker', isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support', 'Team'],
   },
   {
     value: 'jpc_marketing_support',
-    label: 'Marketing Support',
+    label: isInterviewProxyTerminologyHidden() ? 'Marketing Specialist' : 'Marketing Support',
     icon: UserCheck,
     color: 'text-accent-gray',
-    description: 'Marketing support operations for candidate pipeline and follow-ups.',
+    description: isInterviewProxyTerminologyHidden() ? 'Marketing specialist operations for candidate pipeline and follow-ups.' : 'Marketing support operations for candidate pipeline and follow-ups.',
     sidebarModules: ['Dashboard', 'Pipeline', 'Candidates', 'Follow-Ups'],
   },
   {
     value: 'jpc_proxy',
-    label: 'Proxy Team',
+    label: isInterviewProxyTerminologyHidden() ? 'Specialist Team' : 'Proxy Team',
     icon: UserCheck,
     color: 'text-accent-blue',
-    description: 'Interview support proxy specialist for technical interview rounds.',
-    sidebarModules: ['Dashboard', 'Interview Support', 'Proxy Support'],
+    description: isInterviewProxyTerminologyHidden() ? 'Technical session specialist.' : 'Interview support proxy specialist for technical interview rounds.',
+    sidebarModules: isInterviewProxyTerminologyHidden() ? ['Dashboard', 'Candidate Discussions'] : ['Dashboard', 'Interview Support', 'Proxy Support'],
   },
   {
     value: 'jpc_candidate',
@@ -1701,7 +1702,9 @@ export const Team: React.FC = () => {
             )}
             {formData.role === 'jpc_proxy' && (
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-text-muted uppercase tracking-widest">Proxy Priority (Lower number = higher priority)</label>
+                <label className="text-xs font-bold text-text-muted uppercase tracking-widest">
+                  {isInterviewProxyTerminologyHidden() ? 'Specialist Priority' : 'Proxy Priority (Lower number = higher priority)'}
+                </label>
                 <input 
                   type="number" 
                   value={formData.proxy_priority}
@@ -1709,7 +1712,9 @@ export const Team: React.FC = () => {
                   placeholder="e.g. 1"
                   className="w-full bg-bg-tertiary border border-border-primary rounded-xl px-4 py-3 text-sm text-text-primary focus:outline-none focus:border-accent-blue transition-colors"
                 />
-                <p className="text-[10px] text-text-muted italic px-1">Sets tie-breaker priority for automated proxy selection (1 is highest).</p>
+                <p className="text-[10px] text-text-muted italic px-1">
+                  {isInterviewProxyTerminologyHidden() ? 'Sets tie-breaker priority for automated selection (1 is highest).' : 'Sets tie-breaker priority for automated proxy selection (1 is highest).'}
+                </p>
               </div>
             )}
             {formData.role === 'jpc_compliance_person' && (

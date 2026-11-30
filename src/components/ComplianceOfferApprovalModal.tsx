@@ -20,7 +20,7 @@ import { Candidate, InterviewOfferRequest, User } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { isComplianceHead } from '../lib/permissions';
-import { isOfferStageDisabled, isInterviewProxySupportDisabled, isInterviewStaffIdentitiesHidden, isInterviewProxyTerminologyHidden } from '../lib/featureFlags';
+import { isOfferStageDisabled, isInterviewProxySupportDisabled, isInterviewStaffIdentitiesHidden, isInterviewProxyTerminologyHidden, sanitizeRoundLabel } from '../lib/featureFlags';
 import { 
   updateInterviewOfferRequest, 
   updateCandidate, 
@@ -210,7 +210,7 @@ export const ComplianceOfferApprovalModal: React.FC<ComplianceOfferApprovalModal
         } catch (e) {}
       }
 
-      showToast('Offer request rejected. Candidate remains in Interviewing stage.', 'success');
+      showToast(isInterviewProxyTerminologyHidden() ? 'Offer request rejected.' : 'Offer request rejected. Candidate remains in Interviewing stage.', 'success');
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -313,7 +313,9 @@ export const ComplianceOfferApprovalModal: React.FC<ComplianceOfferApprovalModal
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <UserCheck className="w-4 h-4 text-accent-purple" />
-                  <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider">Proxy Information</h4>
+                  <h4 className="text-xs font-bold text-text-primary uppercase tracking-wider">
+                    {isInterviewProxyTerminologyHidden() ? 'Coordinator Information' : 'Proxy Information'}
+                  </h4>
                 </div>
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
                   request.proxy_attended === 'yes' ? 'bg-emerald-500/10 text-emerald-500' :
@@ -326,12 +328,16 @@ export const ComplianceOfferApprovalModal: React.FC<ComplianceOfferApprovalModal
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-text-muted font-bold">Proxy Person: </span>
+                  <span className="text-text-muted font-bold">
+                    {isInterviewProxyTerminologyHidden() ? 'Coordinator: ' : 'Proxy Person: '}
+                  </span>
                   <span className="text-text-primary font-medium">{request.proxy_person_name || 'None'}</span>
                 </div>
                 {request.proxy_support_notes && (
                   <div className="sm:col-span-2">
-                    <span className="text-text-muted font-bold">Proxy Support Notes: </span>
+                    <span className="text-text-muted font-bold">
+                      {isInterviewProxyTerminologyHidden() ? 'Session Notes: ' : 'Proxy Support Notes: '}
+                    </span>
                     <span className="text-text-secondary">{request.proxy_support_notes}</span>
                   </div>
                 )}
@@ -358,8 +364,10 @@ export const ComplianceOfferApprovalModal: React.FC<ComplianceOfferApprovalModal
                 <span className="text-text-primary font-medium">{request.interview_details?.job_title || 'N/A'}</span>
               </div>
               <div>
-                <span className="text-text-muted font-bold block">Round Type</span>
-                <span className="text-text-primary font-medium">{request.interview_details?.round_label || 'N/A'}</span>
+                <span className="text-text-muted font-bold block">
+                  {isInterviewProxyTerminologyHidden() ? 'Session Stage' : 'Round Type'}
+                </span>
+                <span className="text-text-primary font-medium">{sanitizeRoundLabel(request.interview_details?.round_label) || 'N/A'}</span>
               </div>
               <div>
                 <span className="text-text-muted font-bold block">
