@@ -61,7 +61,7 @@ export const CandidateDashboard: React.FC = () => {
   const [assignedCS, setAssignedCS] = useState<User | null>(null);
   const [assignedRecruiter, setAssignedRecruiter] = useState<User | null>(null);
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
-  const [supportType, setSupportType] = useState<'Mock Interview' | 'Resume Briefing' | 'Technical Support' | null>(null);
+  const [supportType, setSupportType] = useState<'Mock Interview' | 'Discussion' | 'Resume Briefing' | 'Technical Support' | null>(null);
   const [supportMessage, setSupportMessage] = useState('');
   const [isSubmittingSupport, setIsSubmittingSupport] = useState(false);
   const [activeTab, setActiveTab] = useState<'dashboard' | 'applications' | 'interviews'>('dashboard');

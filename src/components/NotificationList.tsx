@@ -6,7 +6,7 @@ import { subscribeToQuery, markNotificationAsRead, markAllNotificationsAsRead, a
 import { Notification as AppNotification, InterviewNotification } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { cn } from '../lib/utils';
-import { isAurrumRestrictedForUser } from '../lib/featureFlags';
+import { isAurrumRestrictedForUser, isInterviewProxyTerminologyHidden, isInterviewRelatedActivityLog } from '../lib/featureFlags';
 
 // Global audio context to avoid being blocked by autoplay policies
 let audioCtx: AudioContext | null = null;
@@ -108,8 +108,13 @@ export const NotificationList: React.FC = () => {
   const allNotifications = useMemo(() => {
     let combined = [
       ...notifications.map(n => ({ ...n, id: n.id, text: n.message, date: n.created_at, isRead: n.read, collection: 'jpc_notifications' })),
-      ...interviewNotifications.map(n => ({ ...n, id: n.id, text: n.message, date: n.created_at, isRead: n.is_read, collection: 'jpc_interview_notifications' }))
+      ...(!isInterviewProxyTerminologyHidden()
+        ? interviewNotifications.map(n => ({ ...n, id: n.id, text: n.message, date: n.created_at, isRead: n.is_read, collection: 'jpc_interview_notifications' }))
+        : [])
     ];
+    if (isInterviewProxyTerminologyHidden()) {
+      combined = combined.filter(n => !isInterviewRelatedActivityLog(n.text, '', (n as any).type || (n as any).notification_type));
+    }
     if (isAurrumRestrictedForUser(user)) {
       combined = combined.filter(n => {
         if ((n as any).crm_brand === 'aurrum') return false;

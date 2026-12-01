@@ -414,9 +414,9 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
             <div className="flex items-center gap-2">
               <Building className="w-4 h-4 text-accent-blue" />
               <h3 className="text-xs font-bold text-text-primary uppercase tracking-wider">
-                {!isInterviewProxySupportDisabled() 
+                {(!isInterviewProxySupportDisabled() && !isInterviewStaffIdentitiesHidden())
                   ? (isInterviewProxyTerminologyHidden() ? '2. Session & Offer Details' : '2. Interview & Offer Details') 
-                  : (isInterviewProxyTerminologyHidden() ? 'Session & Offer Details' : 'Interview & Offer Details')}
+                  : (isInterviewProxyTerminologyHidden() ? '1. Session & Offer Details' : '1. Interview & Offer Details')}
               </h3>
             </div>
 
@@ -561,7 +561,9 @@ export const InterviewCompletionModal: React.FC<InterviewCompletionModalProps> =
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-emerald-500" />
               <h3 className="text-xs font-bold text-text-primary uppercase tracking-wider">
-                {isInterviewProxyTerminologyHidden() ? '3. Evaluation Feedback, Remarks & Questions' : '3. Interview Feedback, Remarks & Questions'}
+                {(!isInterviewProxySupportDisabled() && !isInterviewStaffIdentitiesHidden())
+                  ? (isInterviewProxyTerminologyHidden() ? '3. Evaluation Feedback, Remarks & Questions' : '3. Interview Feedback, Remarks & Questions')
+                  : (isInterviewProxyTerminologyHidden() ? '2. Evaluation Feedback, Remarks & Questions' : '2. Interview Feedback, Remarks & Questions')}
               </h3>
             </div>
 

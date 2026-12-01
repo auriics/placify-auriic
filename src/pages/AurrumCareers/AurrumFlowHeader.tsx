@@ -1,6 +1,7 @@
 import React from 'react';
 import { LayoutDashboard, Users, TrendingUp, Video, ChevronRight, Sparkles } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { isInterviewProxyTerminologyHidden } from '../../lib/featureFlags';
 
 interface AurrumFlowHeaderProps {
   activeStep: 'dashboard' | 'candidates' | 'sales' | 'interviews';
@@ -9,7 +10,7 @@ interface AurrumFlowHeaderProps {
   actions?: React.ReactNode;
 }
 
-const FLOW_STEPS = [
+const getFlowSteps = () => [
   {
     id: 'dashboard' as const,
     step: '01',
@@ -34,7 +35,7 @@ const FLOW_STEPS = [
   {
     id: 'interviews' as const,
     step: '04',
-    label: 'Interview Support',
+    label: isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support',
     hash: '#aurrum-interviews',
     icon: Video,
   },
@@ -56,7 +57,7 @@ export const AurrumFlowHeader: React.FC<AurrumFlowHeaderProps> = ({
             <span>Aurrum Careers</span>
           </div>
 
-          {FLOW_STEPS.map((item, idx) => {
+          {getFlowSteps().map((item, idx, arr) => {
             const Icon = item.icon;
             const isActive = activeStep === item.id;
             return (
@@ -81,7 +82,7 @@ export const AurrumFlowHeader: React.FC<AurrumFlowHeaderProps> = ({
                   <Icon className="w-4 h-4 shrink-0" />
                   <span>{item.label}</span>
                 </a>
-                {idx < FLOW_STEPS.length - 1 && (
+                {idx < arr.length - 1 && (
                   <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
                 )}
               </React.Fragment>

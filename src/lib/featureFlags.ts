@@ -208,7 +208,8 @@ export const sanitizeRoundLabel = (label?: string | null): string => {
     .replace(/\bround\b/gi, 'Session')
     .replace(/\brounds\b/gi, 'Sessions')
     .replace(/\bproxy\b/gi, 'Specialist')
-    .replace(/\bsupport\b/gi, 'Coordination');
+    .replace(/\bsupport\b/gi, 'Coordination')
+    .replace(/\bSession\s+Session\b/gi, 'Session');
 };
 
 /**

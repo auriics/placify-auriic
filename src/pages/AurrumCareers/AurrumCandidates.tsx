@@ -1,4 +1,4 @@
-import { isPaymentsRevenueDisabled } from '../../lib/featureFlags';
+import { isPaymentsRevenueDisabled, isInterviewProxyTerminologyHidden } from '../../lib/featureFlags';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Search,
@@ -127,7 +127,7 @@ const AurrumCandidateRow = React.memo(
               style={{ backgroundColor: stageObj.color }}
             />
             <span className="text-[10px] font-bold text-text-primary uppercase tracking-wider truncate">
-              {stageObj.label.replace(/^\d+\.\s*/, '')}
+              {isInterviewProxyTerminologyHidden() && stageObj.value === 'interview_support' ? 'In Pipeline' : stageObj.label.replace(/^\d+\.\s*/, '')}
             </span>
           </div>
         </div>
@@ -181,14 +181,16 @@ const AurrumCandidateRow = React.memo(
           >
             Sales
           </button>
-          <button
-            type="button"
-            onClick={() => onSendToInterviews(candidate)}
-            className="px-2.5 py-1.5 rounded-xl bg-purple-500/10 text-purple-400 hover:bg-purple-500 hover:text-white text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer"
-            title="Send to Interview Support"
-          >
-            Support
-          </button>
+          {!isInterviewProxyTerminologyHidden() && (
+            <button
+              type="button"
+              onClick={() => onSendToInterviews(candidate)}
+              className="px-2.5 py-1.5 rounded-xl bg-purple-500/10 text-purple-400 hover:bg-purple-500 hover:text-white text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer"
+              title="Send to Interview Support"
+            >
+              Support
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onOpenDetail(candidate)}
@@ -349,10 +351,20 @@ export const AurrumCandidates: React.FC = () => {
           aurrum_sales_status: 'Converted',
           current_stage: 'interviewing',
         });
-        showToast(`${c.full_name} moved to Aurrum Interview Support!`, 'success');
+        showToast(
+          isInterviewProxyTerminologyHidden()
+            ? `${c.full_name} moved to Active Pipeline!`
+            : `${c.full_name} moved to Aurrum Interview Support!`,
+          'success'
+        );
         window.location.hash = '#aurrum-interviews';
       } catch (err) {
-        showToast('Failed to move candidate to Interview Support', 'error');
+        showToast(
+          isInterviewProxyTerminologyHidden()
+            ? 'Failed to move candidate'
+            : 'Failed to move candidate to Interview Support',
+          'error'
+        );
       }
     },
     [showToast]
@@ -527,7 +539,7 @@ export const AurrumCandidates: React.FC = () => {
                     backgroundColor: `${st?.color}15`,
                   }}
                 >
-                  {st?.label.replace(/^\d+\.\s*/, '')}
+                  {isInterviewProxyTerminologyHidden() && st?.value === 'interview_support' ? 'In Pipeline' : st?.label.replace(/^\d+\.\s*/, '')}
                 </span>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-border-primary">
@@ -556,12 +568,14 @@ export const AurrumCandidates: React.FC = () => {
                 >
                   Move to Sales
                 </button>
-                <button
-                  onClick={() => handleSendToInterviews(candidate)}
-                  className="px-3 py-1.5 rounded-xl bg-purple-500/10 text-purple-400 text-xs font-bold"
-                >
-                  Interview Support
-                </button>
+                {!isInterviewProxyTerminologyHidden() && (
+                  <button
+                    onClick={() => handleSendToInterviews(candidate)}
+                    className="px-3 py-1.5 rounded-xl bg-purple-500/10 text-purple-400 text-xs font-bold"
+                  >
+                    Interview Support
+                  </button>
+                )}
               </div>
             </div>
           );

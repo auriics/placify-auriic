@@ -790,8 +790,10 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-6 sm:space-y-10">
-      {/* Global Real-Time Proxy Leave Alert (Hidden from Lead and Sales) */}
-      <ProxyLeaveBanner team={allUsers} contextTitle="Global Leave Alert" />
+      {/* Global Real-Time Proxy Leave Alert (Hidden when terminology or proxy support is hidden) */}
+      {!isInterviewProxyTerminologyHidden() && (
+        <ProxyLeaveBanner team={allUsers} contextTitle="Global Leave Alert" />
+      )}
 
       {/* Feature Blast Alerts */}
       <AnimatePresence>
@@ -999,7 +1001,7 @@ export const Dashboard: React.FC = () => {
                         <span className="text-text-secondary text-[11px] truncate block">{req.interview_details?.job_title || 'N/A'}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] text-text-muted uppercase font-bold tracking-wider block">Round & Mode</span>
+                        <span className="text-[10px] text-text-muted uppercase font-bold tracking-wider block">{isInterviewProxyTerminologyHidden() ? 'Session & Mode' : 'Round & Mode'}</span>
                         <span className="font-semibold text-text-primary truncate block">{req.interview_details?.round_label || (isInterviewProxyTerminologyHidden() ? 'Session' : 'Interview')}</span>
                         <span className="text-text-secondary text-[11px] truncate block capitalize">{req.interview_details?.interview_mode || 'Online'}</span>
                       </div>

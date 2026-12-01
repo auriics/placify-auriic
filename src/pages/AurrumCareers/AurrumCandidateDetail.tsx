@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../../firebase';
+import { InterviewTimeDisplay } from '../../components/InterviewTimeDisplay';
 import {
   Candidate,
   FollowUp,
@@ -173,7 +174,9 @@ export const AurrumCandidateDetail: React.FC = () => {
         setCandidate(data);
         setNotesValue(data.notes || '');
         setDealForm({
-          package_name: data.package_name || 'Aurrum Interview Support',
+          package_name: data.package_name
+            ? (isInterviewProxyTerminologyHidden() && /interview|support|proxy/i.test(data.package_name) ? 'Aurrum Package' : data.package_name)
+            : (isInterviewProxyTerminologyHidden() ? 'Aurrum Package' : 'Aurrum Interview Support'),
           package_amount: Number(data.package_amount) || 0,
           total_paid: Number(data.total_paid) || 0,
         });
@@ -1307,7 +1310,9 @@ export const AurrumCandidateDetail: React.FC = () => {
                 >
                   <option value="Progress Update">Progress Update</option>
                   <option value="Candidate Call Note">Candidate Call Note</option>
-                  <option value="Interview Update">Interview Update</option>
+                  {!isInterviewProxyTerminologyHidden() && (
+                    <option value="Interview Update">Interview Update</option>
+                  )}
                   <option value="Status Check-In">Status Check-In</option>
                 </select>
                 <input
@@ -1406,7 +1411,9 @@ export const AurrumCandidateDetail: React.FC = () => {
                   >
                     <option value="Progress Update">Progress Update</option>
                     <option value="Candidate Call Note">Candidate Call Note</option>
-                    <option value="Interview Update">Interview Update</option>
+                    {!isInterviewProxyTerminologyHidden() && (
+                      <option value="Interview Update">Interview Update</option>
+                    )}
                     <option value="Status Check-In">Status Check-In</option>
                   </select>
                   <input
@@ -1776,7 +1783,7 @@ export const AurrumCandidateDetail: React.FC = () => {
                   rows={4}
                   value={notesValue}
                   onChange={e => setNotesValue(e.target.value)}
-                  placeholder="Add candidate preferences, background notes, or interview instructions..."
+                  placeholder={isInterviewProxyTerminologyHidden() ? "Add candidate preferences, background notes, or key instructions..." : "Add candidate preferences, background notes, or interview instructions..."}
                   className="w-full p-3.5 bg-bg-tertiary border border-border-primary rounded-2xl text-xs text-text-primary focus:border-accent-blue outline-none resize-none"
                 />
               </div>

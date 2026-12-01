@@ -83,6 +83,15 @@ var isInterviewContactDetailsHidden = () => {
 var isSimplifiedInterviewDetailsEnabled = () => {
   return isInterviewProxySupportDisabled() || parseBool(getEnvVar("ENABLE_SIMPLIFIED_INTERVIEW_DETAILS"));
 };
+var formatSanitizedInterviewStatus = (status) => {
+  if (!status) return "Pending";
+  if (isInterviewProxyTerminologyHidden()) {
+    if (status === "proxy_assigned") return "Scheduled";
+    if (status === "candidate_slot_selected") return "Slot Selected";
+    if (status === "interviewing") return "Client Session";
+  }
+  return status.replace(/_/g, " ");
+};
 
 // server.ts
 import cron from "node-cron";
@@ -1417,18 +1426,20 @@ function getEasternTimeMinutes(timeOrDateTimeStr, interviewDate) {
   return hour * 60 + minute;
 }
 function validateInterviewTimeWindow(startTimeStr, endTimeStr, durationMinutes, interviewDate) {
+  const prefix = isInterviewProxyTerminologyHidden() ? "Scheduled" : "Interview";
+  const lowerPrefix = isInterviewProxyTerminologyHidden() ? "scheduled" : "interview";
   if (!startTimeStr) {
     return { isValid: false, error: "Start time is required." };
   }
   const startM = getEasternTimeMinutes(startTimeStr, interviewDate);
   if (startM === null) {
-    return { isValid: false, error: "Invalid interview start time format." };
+    return { isValid: false, error: `Invalid ${lowerPrefix} start time format.` };
   }
   let endM = null;
   if (endTimeStr) {
     endM = getEasternTimeMinutes(endTimeStr, interviewDate);
     if (endM === null) {
-      return { isValid: false, error: "Invalid interview end time format." };
+      return { isValid: false, error: `Invalid ${lowerPrefix} end time format.` };
     }
   } else if (durationMinutes && durationMinutes > 0) {
     endM = startM + durationMinutes;
@@ -1438,7 +1449,7 @@ function validateInterviewTimeWindow(startTimeStr, endTimeStr, durationMinutes, 
       isValid: false,
       startMinutes: startM,
       endMinutes: endM ?? void 0,
-      error: "Interview start time cannot be earlier than 4:15 AM EST. Allowed scheduling window is 4:15 AM \u2013 5:15 PM EST."
+      error: `${prefix} start time cannot be earlier than 4:15 AM EST. Allowed scheduling window is 4:15 AM \u2013 5:15 PM EST.`
     };
   }
   if (startM >= INTERVIEW_WINDOW_END_MINUTES) {
@@ -1446,7 +1457,7 @@ function validateInterviewTimeWindow(startTimeStr, endTimeStr, durationMinutes, 
       isValid: false,
       startMinutes: startM,
       endMinutes: endM ?? void 0,
-      error: "Interview start time cannot be at or after 5:15 PM EST. Allowed scheduling window is 4:15 AM \u2013 5:15 PM EST."
+      error: `${prefix} start time cannot be at or after 5:15 PM EST. Allowed scheduling window is 4:15 AM \u2013 5:15 PM EST.`
     };
   }
   if (endM !== null) {
@@ -1455,7 +1466,7 @@ function validateInterviewTimeWindow(startTimeStr, endTimeStr, durationMinutes, 
         isValid: false,
         startMinutes: startM,
         endMinutes: endM,
-        error: "Interview end time must be after start time."
+        error: `${prefix} end time must be after start time.`
       };
     }
     if (endM > INTERVIEW_WINDOW_END_MINUTES) {
@@ -1463,7 +1474,7 @@ function validateInterviewTimeWindow(startTimeStr, endTimeStr, durationMinutes, 
         isValid: false,
         startMinutes: startM,
         endMinutes: endM,
-        error: "Interview end time cannot be later than 5:15 PM EST. Allowed scheduling window is 4:15 AM \u2013 5:15 PM EST."
+        error: `${prefix} end time cannot be later than 5:15 PM EST. Allowed scheduling window is 4:15 AM \u2013 5:15 PM EST.`
       };
     }
   }
@@ -1865,12 +1876,12 @@ function performGlobalSearch({
         category: "interviews",
         title: compName || "Interview Request",
         subtitle: `${interview.job_title || "Interview"} \u2022 Candidate: ${candName || interview.candidate_id}`,
-        details: `Type: ${interview.interview_type || "Interview"} \u2022 Status: ${interview.overall_status?.replace(/_/g, " ") || "Pending"}`,
-        badge: interview.overall_status?.replace(/_/g, " ") || "Pending",
+        details: `Type: ${interview.interview_type || "Interview"} \u2022 Status: ${formatSanitizedInterviewStatus(interview.overall_status)}`,
+        badge: formatSanitizedInterviewStatus(interview.overall_status),
         badgeColor: interview.overall_status === "confirmed" ? "#10B981" : "#8B5CF6",
-        secondaryBadge: interview.proxy_required ? "Proxy Required" : void 0,
+        secondaryBadge: !isInterviewProxyTerminologyHidden() && interview.proxy_required ? "Proxy Required" : void 0,
         icon: "Video",
-        url: isAurrum ? `#aurrum-interviews?search=${encodeURIComponent(candName || compName)}` : `#interview-support?search=${encodeURIComponent(candName || compName)}`,
+        url: isAurrum ? `#aurrum-interviews?search=${encodeURIComponent(candName || compName)}` : `#interviews?search=${encodeURIComponent(candName || compName)}`,
         timestamp: interview.created_at,
         metadata: {
           candidateId: interview.candidate_id,

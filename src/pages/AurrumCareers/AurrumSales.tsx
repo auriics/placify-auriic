@@ -276,7 +276,7 @@ export const AurrumSales: React.FC = () => {
         </div>
         <div className="bg-bg-secondary border border-border-primary rounded-2xl p-4">
           <p className="text-[10px] font-black uppercase tracking-wider text-emerald-500">
-            Converted to Support
+            {isInterviewProxyTerminologyHidden() ? 'Converted Clients' : 'Converted to Support'}
           </p>
           <p className="text-2xl font-black text-text-primary mt-1">{salesSummary.converted}</p>
         </div>
@@ -479,7 +479,7 @@ export const AurrumSales: React.FC = () => {
                           className="w-full py-2 px-3 rounded-xl bg-accent-blue/10 hover:bg-accent-blue text-accent-blue hover:text-white text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Video className="w-3.5 h-3.5" />
-                          <span>{isInterviewProxyTerminologyHidden() ? 'Send to Discussions' : 'Send to Interview Support'}</span>
+                          <span>{isInterviewProxyTerminologyHidden() ? 'Advance to Pipeline' : 'Send to Interview Support'}</span>
                           <ArrowRight className="w-3 h-3" />
                         </button>
                       </div>

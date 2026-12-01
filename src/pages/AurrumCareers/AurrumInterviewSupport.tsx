@@ -452,7 +452,9 @@ export const AurrumInterviewSupport: React.FC = () => {
       if (req?.proxy_required) {
         if (!rnd || !rnd.proxy_user_id) {
           showToast(
-            'Please assign a Proxy Team member before generating a booking link.',
+            isInterviewProxyTerminologyHidden()
+              ? 'Please assign a specialist before generating a schedule link.'
+              : 'Please assign a Proxy Team member before generating a booking link.',
             'error'
           );
           return;
@@ -501,7 +503,9 @@ export const AurrumInterviewSupport: React.FC = () => {
     if (
       !user ||
       !window.confirm(
-        'Mark this interview for reschedule? This will reset the booking status and allow re-booking.'
+        isInterviewProxyTerminologyHidden()
+          ? 'Mark this session for reschedule? This will reset the schedule status and allow re-booking.'
+          : 'Mark this interview for reschedule? This will reset the booking status and allow re-booking.'
       )
     )
       return;
@@ -666,7 +670,9 @@ export const AurrumInterviewSupport: React.FC = () => {
       />
 
       {/* Aurrum Real-Time Team Leave & Office Holiday Alert */}
-      <ProxyLeaveBanner team={proxyUsers} brand="aurrum" contextTitle={isInterviewProxyTerminologyHidden() ? "Aurrum Notice" : "Aurrum Interview Support Notice"} />
+      {!isInterviewProxyTerminologyHidden() && !isProxyCentralAurrumDisabled() && (
+        <ProxyLeaveBanner team={proxyUsers} brand="aurrum" contextTitle="Aurrum Interview Support Notice" />
+      )}
 
       {/* KPI Summary Grid (Strictly Interview Support & Proxy Metrics) */}
       <div className={cn(
@@ -889,7 +895,7 @@ export const AurrumInterviewSupport: React.FC = () => {
       )}
 
       {/* TAB 2: PROXY TEAM STATUS */}
-      {activeTab === 'proxy_team' && (
+      {!isProxyCentralAurrumDisabled() && activeTab === 'proxy_team' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {proxyUsers.map((proxy) => (
             <ProxyStatusCard
@@ -933,7 +939,7 @@ export const AurrumInterviewSupport: React.FC = () => {
       )}
 
       {/* TAB 3: PROXY AVAILABILITY & SCHEDULE */}
-      {activeTab === 'proxy_schedule' && (
+      {!isProxyCentralAurrumDisabled() && activeTab === 'proxy_schedule' && (
         <div className="space-y-6">
           <div className="bg-bg-secondary p-5 rounded-2xl border border-border-primary flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3">
@@ -1147,10 +1153,12 @@ export const AurrumInterviewSupport: React.FC = () => {
           <div className="p-5 border-b border-border-primary flex items-center justify-between">
             <div>
               <h3 className="text-base font-black text-text-primary">
-                Interview Support Booking Links
+                {isInterviewProxyTerminologyHidden() ? 'Direct Scheduling Links' : 'Interview Support Booking Links'}
               </h3>
               <p className="text-xs text-text-secondary">
-                Track active candidate booking links, link opens, and confirmed slot reservations.
+                {isInterviewProxyTerminologyHidden()
+                  ? 'Track active candidate scheduling links, link opens, and confirmed slot reservations.'
+                  : 'Track active candidate booking links, link opens, and confirmed slot reservations.'}
               </p>
             </div>
             <span className="px-3 py-1 rounded-full bg-amber-500/10 text-amber-500 text-xs font-black">
@@ -1164,9 +1172,9 @@ export const AurrumInterviewSupport: React.FC = () => {
                 <tr className="border-b border-border-primary text-[10px] font-black uppercase tracking-wider text-text-muted bg-bg-tertiary/50">
                   <th className="py-3.5 px-4">Candidate</th>
                   <th className="py-3.5 px-4">Company & Role</th>
-                  <th className="py-3.5 px-4">Round & Proxy</th>
-                  <th className="py-3.5 px-4">Booking Status</th>
-                  <th className="py-3.5 px-4">Booked Slot (EST)</th>
+                  <th className="py-3.5 px-4">{isInterviewProxyTerminologyHidden() ? 'Session' : 'Round & Proxy'}</th>
+                  <th className="py-3.5 px-4">{isInterviewProxyTerminologyHidden() ? 'Status' : 'Booking Status'}</th>
+                  <th className="py-3.5 px-4">{isInterviewProxyTerminologyHidden() ? 'Scheduled Slot (EST)' : 'Booked Slot (EST)'}</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
@@ -1210,11 +1218,15 @@ export const AurrumInterviewSupport: React.FC = () => {
                         </td>
                         <td className="py-3.5 px-4">
                           <p className="font-bold text-text-primary">
-                            {round?.round_label || 'Interview Round'}
+                            {isInterviewProxyTerminologyHidden()
+                              ? sanitizeRoundLabel(round?.round_label)
+                              : (round?.round_label || 'Interview Round')}
                           </p>
-                          <p className="text-[11px] text-text-secondary">
-                            Proxy: {proxy?.display_name || 'Unassigned'}
-                          </p>
+                          {!isInterviewStaffIdentitiesHidden() && !isInterviewProxyTerminologyHidden() && (
+                            <p className="text-[11px] text-text-secondary">
+                              Proxy: {proxy?.display_name || 'Unassigned'}
+                            </p>
+                          )}
                         </td>
                         <td className="py-3.5 px-4">
                           <span
@@ -1252,11 +1264,9 @@ export const AurrumInterviewSupport: React.FC = () => {
                             <button
                               onClick={() => {
                                 const url = `${window.location.origin}/#book-interview/${link.token}`;
-                                const text = `Hi ${
-                                  cand?.full_name || ''
-                                }, please use this link to book your interview support slot for ${
-                                  req?.interview_company_name || 'your upcoming interview'
-                                }: ${url}`;
+                                const text = isInterviewProxyTerminologyHidden()
+                                  ? `Hi ${cand?.full_name || ''}, please use this link to select your schedule slot for ${req?.interview_company_name || 'your upcoming session'}: ${url}`
+                                  : `Hi ${cand?.full_name || ''}, please use this link to book your interview support slot for ${req?.interview_company_name || 'your upcoming interview'}: ${url}`;
                                 window.open(
                                   `https://wa.me/?text=${encodeURIComponent(text)}`,
                                   '_blank'
@@ -1294,7 +1304,7 @@ export const AurrumInterviewSupport: React.FC = () => {
         activeTab !== 'proxy_schedule' &&
         activeTab !== 'bookings' && (
           <div className="space-y-5">
-            {selectedProxyId !== 'all' && (
+            {!isProxyCentralAurrumDisabled() && selectedProxyId !== 'all' && (
               <SlotVisualizer
                 rounds={rounds}
                 availabilities={availabilities}
@@ -1400,7 +1410,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                                     className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 rounded-xl text-[10px] font-black text-amber-400 uppercase tracking-wider cursor-pointer"
                                   >
                                     <Sparkles className="w-3.5 h-3.5" />
-                                    <span>View Interview Resume</span>
+                                    <span>{isInterviewProxyTerminologyHidden() ? 'View Attached Resume' : 'View Interview Resume'}</span>
                                   </button>
                                 );
                               }
@@ -1787,7 +1797,7 @@ export const AurrumInterviewSupport: React.FC = () => {
           isAurrum={true}
           onSuccess={() => {
             setIsRequestModalOpen(false);
-            showToast('Interview support request created!', 'success');
+            showToast(isInterviewProxyTerminologyHidden() ? 'Schedule request created!' : 'Interview support request created!', 'success');
           }}
         />
       )}
@@ -1806,7 +1816,7 @@ export const AurrumInterviewSupport: React.FC = () => {
           isAurrum={true}
           onSuccess={() => {
             setProxyAssignmentConfig(null);
-            showToast('Proxy assigned successfully!', 'success');
+            showToast(isInterviewProxyTerminologyHidden() ? 'Specialist assigned successfully!' : 'Proxy assigned successfully!', 'success');
           }}
         />
       )}
@@ -1819,7 +1829,7 @@ export const AurrumInterviewSupport: React.FC = () => {
           request={directScheduleConfig.request}
           onSuccess={() => {
             setDirectScheduleConfig(null);
-            showToast('Interview schedule updated!', 'success');
+            showToast(isInterviewProxyTerminologyHidden() ? 'Schedule updated!' : 'Interview schedule updated!', 'success');
           }}
         />
       )}
@@ -1832,7 +1842,7 @@ export const AurrumInterviewSupport: React.FC = () => {
           request={resultUpdateConfig.request}
           onSuccess={() => {
             setResultUpdateConfig(null);
-            showToast('Interview result updated!', 'success');
+            showToast(isInterviewProxyTerminologyHidden() ? 'Outcome updated!' : 'Interview result updated!', 'success');
           }}
         />
       )}
@@ -2239,10 +2249,10 @@ const AurrumFeedbackModal: React.FC<{
       <div className="flex items-center justify-between">
         <div>
           <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">
-            Proxy Technical Evaluation
+            {isInterviewProxyTerminologyHidden() ? 'Technical Evaluation' : 'Proxy Technical Evaluation'}
           </span>
           <h2 className="text-2xl font-black text-text-primary mt-1">
-            {round.round_label}
+            {sanitizeRoundLabel(round.round_label)}
           </h2>
           <p className="text-xs font-bold text-text-muted mt-1">
             Submitted{' '}
@@ -2264,7 +2274,7 @@ const AurrumFeedbackModal: React.FC<{
         <div className="p-4 bg-bg-tertiary rounded-2xl border border-border-primary space-y-2">
           <div className="flex items-center gap-2 text-[10px] font-black text-text-muted uppercase">
             <FileText className="w-3.5 h-3.5 text-amber-500" />
-            Interview Notes
+            {isInterviewProxyTerminologyHidden() ? 'Session Notes' : 'Interview Notes'}
           </div>
           <p className="text-xs text-text-primary whitespace-pre-wrap">
             {feedback.interview_notes || 'No notes recorded.'}
@@ -2364,10 +2374,10 @@ const AurrumResultModal: React.FC<{
         <div className="flex items-center justify-between">
           <div>
             <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">
-              Interview Outcome
+              {isInterviewProxyTerminologyHidden() ? 'Session Outcome' : 'Interview Outcome'}
             </span>
             <h2 className="text-2xl font-black text-text-primary mt-1">
-              Update Round Result
+              {isInterviewProxyTerminologyHidden() ? 'Update Outcome' : 'Update Round Result'}
             </h2>
           </div>
           <button
@@ -2380,7 +2390,7 @@ const AurrumResultModal: React.FC<{
 
         <div className="grid grid-cols-1 gap-2.5">
           {[
-            { id: 'next_round', label: 'Advanced to Next Round' },
+            { id: 'next_round', label: isInterviewProxyTerminologyHidden() ? 'Advanced to Next Stage' : 'Advanced to Next Round' },
             { id: 'offer', label: 'Selected / Offer Extended' },
             { id: 'rejected', label: 'Not Selected' },
           ].map((item) => (
@@ -2455,7 +2465,7 @@ const AurrumDirectScheduleModal: React.FC<{
       // Enforce Permitted Interview Scheduling Window (4:15 AM – 5:15 PM EST)
       const windowCheck = validateInterviewTimeWindow(bookedStart, bookedEnd, duration, parts[0]);
       if (!windowCheck.isValid) {
-        showToast(windowCheck.error || 'Interview time must be within 4:15 AM – 5:15 PM EST.', 'error');
+        showToast(windowCheck.error || (isInterviewProxyTerminologyHidden() ? 'Scheduled time must be within 4:15 AM – 5:15 PM EST.' : 'Interview time must be within 4:15 AM – 5:15 PM EST.'), 'error');
         setIsSubmitting(false);
         return;
       }
@@ -2505,10 +2515,10 @@ const AurrumDirectScheduleModal: React.FC<{
         <div className="flex items-center justify-between">
           <div>
             <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">
-              Schedule Round (EST)
+              {isInterviewProxyTerminologyHidden() ? 'Schedule Session (EST)' : 'Schedule Round (EST)'}
             </span>
             <h2 className="text-2xl font-black text-text-primary mt-1">
-              Set Interview Time
+              {isInterviewProxyTerminologyHidden() ? 'Set Session Time' : 'Set Interview Time'}
             </h2>
           </div>
           <button
@@ -2528,14 +2538,14 @@ const AurrumDirectScheduleModal: React.FC<{
                 PERMITTED WINDOW (EST)
               </span>
               <p className="text-[11px] font-black text-emerald-300 mt-1 leading-snug">
-                {INTERVIEW_SCHEDULING_WINDOW_MESSAGE}
+                {getSchedulingWindowMessage()}
               </p>
             </div>
           </div>
 
           <div>
             <label className="text-[10px] font-black text-text-muted uppercase tracking-widest block mb-1.5">
-              Interview Date & Time (EST)
+              {isInterviewProxyTerminologyHidden() ? 'Date & Time (EST)' : 'Interview Date & Time (EST)'}
             </label>
             <input
               type="datetime-local"
@@ -2556,7 +2566,7 @@ const AurrumDirectScheduleModal: React.FC<{
               <strong className="text-text-primary block">
                 Clear Previous Calendar Events
               </strong>
-              Remove prior scheduled calendar entries for this round before syncing the updated time.
+              Remove prior scheduled calendar entries for this {isInterviewProxyTerminologyHidden() ? 'session' : 'round'} before syncing the updated time.
             </span>
           </label>
 
@@ -2601,7 +2611,7 @@ const AurrumInterviewDetailModal: React.FC<{
         <div className="px-6 py-5 border-b border-border-primary flex items-center justify-between bg-bg-tertiary">
           <div>
             <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">
-              Interview Support Record
+              {isInterviewProxyTerminologyHidden() ? 'Discussion Record' : 'Interview Support Record'}
             </span>
             <h2 className="text-xl font-black text-text-primary mt-0.5">
               {candidate?.full_name || 'Candidate'} —{' '}
@@ -2626,25 +2636,36 @@ const AurrumInterviewDetailModal: React.FC<{
                 {request.job_title}
               </p>
             </div>
+            {!isInterviewProxyTerminologyHidden() && !isSimplifiedInterviewDetailsEnabled() ? (
+              <div className="p-3.5 bg-bg-tertiary rounded-2xl border border-border-primary">
+                <p className="text-[10px] font-black text-text-muted uppercase">
+                  Support Mode
+                </p>
+                <p className="text-sm font-bold text-amber-500 mt-1">
+                  {request.proxy_required ? 'Proxy Support Assigned' : 'Self Attended'}
+                </p>
+              </div>
+            ) : (
+              <div className="p-3.5 bg-bg-tertiary rounded-2xl border border-border-primary">
+                <p className="text-[10px] font-black text-text-muted uppercase">
+                  Timezone
+                </p>
+                <p className="text-sm font-bold text-amber-500 mt-1">
+                  {request.timezone || 'America/New_York'}
+                </p>
+              </div>
+            )}
             <div className="p-3.5 bg-bg-tertiary rounded-2xl border border-border-primary">
               <p className="text-[10px] font-black text-text-muted uppercase">
-                Support Mode
-              </p>
-              <p className="text-sm font-bold text-amber-500 mt-1">
-                {request.proxy_required ? 'Proxy Support Assigned' : 'Self Attended'}
-              </p>
-            </div>
-            <div className="p-3.5 bg-bg-tertiary rounded-2xl border border-border-primary">
-              <p className="text-[10px] font-black text-text-muted uppercase">
-                Booking Status
+                {isInterviewProxyTerminologyHidden() ? 'Status' : 'Booking Status'}
               </p>
               <p className="text-sm font-bold text-text-primary uppercase mt-1">
-                {request.overall_status.replace(/_/g, ' ')}
+                {formatSanitizedInterviewStatus(request.overall_status)}
               </p>
             </div>
           </div>
 
-          {request.job_description && (
+          {!isSimplifiedInterviewDetailsEnabled() && request.job_description && (
             <div className="p-4 bg-bg-tertiary rounded-2xl border border-border-primary space-y-1.5">
               <p className="text-[10px] font-black text-text-muted uppercase">
                 Job Description
@@ -2657,13 +2678,14 @@ const AurrumInterviewDetailModal: React.FC<{
 
           <div className="space-y-3">
             <h4 className="text-xs font-black uppercase tracking-wider text-text-muted">
-              Scheduled Rounds ({rounds.length})
+              {isInterviewProxyTerminologyHidden() ? `Scheduled Sessions (${rounds.length})` : `Scheduled Rounds (${rounds.length})`}
             </h4>
             {rounds.map((r, i) => {
               const proxy = team.find(
                 (u) => String(u.id) === String(r.proxy_user_id)
               );
               const fb = feedbacks.find((f) => f.interview_round_id === r.id);
+              const meetingLink = r.meeting_link || request.meeting_link;
               return (
                 <div
                   key={r.id}
@@ -2671,39 +2693,51 @@ const AurrumInterviewDetailModal: React.FC<{
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-black text-text-primary">
-                      Round {i + 1}: {r.round_label} ({r.round_type})
+                      {isInterviewProxyTerminologyHidden()
+                        ? `Session ${i + 1}: ${sanitizeRoundLabel(r.round_label)}`
+                        : `Round ${i + 1}: ${r.round_label} (${r.round_type})`}
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-500/15 text-amber-500">
-                      {r.status}
+                      {formatSanitizedInterviewStatus(r.status)}
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-4 text-xs text-text-secondary">
+                  <div className="flex flex-wrap gap-4 text-xs text-text-secondary items-center">
                     <span>
                       <strong>Time:</strong>{' '}
-                      {r.booked_slot_time || r.interview_date
-                        ? parseLocalTimeToDate(
-                            r.booked_slot_time || r.interview_date!,
-                            'America/New_York'
-                          ).toLocaleString('en-US', {
-                            dateStyle: 'medium',
-                            timeStyle: 'short',
-                            timeZone: 'America/New_York',
-                          }) + ' EST'
-                        : 'Not scheduled'}
+                      <InterviewTimeDisplay
+                        startTime={r.booked_slot_time || r.interview_date}
+                        endTime={r.booked_slot_end}
+                        durationMinutes={r.duration_minutes}
+                        inline
+                      />
                     </span>
-                    <span>
-                      <strong>Proxy:</strong>{' '}
-                      {request.proxy_required
-                        ? proxy?.display_name || 'Unassigned'
-                        : 'Self Attended'}
-                    </span>
-                    {r.result && (
+                    {!isInterviewStaffIdentitiesHidden() && !isInterviewProxyTerminologyHidden() && (
+                      <span>
+                        <strong>Proxy:</strong>{' '}
+                        {request.proxy_required
+                          ? proxy?.display_name || 'Unassigned'
+                          : 'Self Attended'}
+                      </span>
+                    )}
+                    {meetingLink && (
+                      <a
+                        href={meetingLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-bold text-amber-500 hover:underline"
+                      >
+                        <Video className="w-3.5 h-3.5" />
+                        <span>Meeting Link</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                    {!isSimplifiedInterviewDetailsEnabled() && r.result && (
                       <span>
                         <strong>Result:</strong> {r.result.replace(/_/g, ' ')}
                       </span>
                     )}
                   </div>
-                  {fb && (
+                  {!isInterviewProxyTerminologyHidden() && !isSimplifiedInterviewDetailsEnabled() && fb && (
                     <div className="mt-2 pt-2 border-t border-border-primary/60 text-xs text-text-secondary">
                       <strong className="text-text-primary">Proxy Notes:</strong>{' '}
                       {fb.interview_notes}
@@ -2726,6 +2760,7 @@ const AurrumInterviewRequestModal: React.FC<{
   allRounds: InterviewRound[];
   allAvailabilities: ProxyAvailability[];
   allCalendarEvents: any[];
+  isAurrum?: boolean;
   onSuccess: () => void;
 }> = ({
   onClose,

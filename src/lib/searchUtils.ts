@@ -10,7 +10,11 @@ import {
 } from '../types';
 import { canUserAccessCandidate, matchesProfileHandlingAccess } from './permissions';
 import { STAGES } from '../constants';
-import { isAurrumRestrictedForUser } from './featureFlags';
+import { 
+  isAurrumRestrictedForUser, 
+  isInterviewProxyTerminologyHidden, 
+  formatSanitizedInterviewStatus 
+} from './featureFlags';
 
 export type SearchCategory = 'all' | 'candidates' | 'applications' | 'interviews' | 'logbooks' | 'followups' | 'team';
 
@@ -291,12 +295,12 @@ export function performGlobalSearch({
         category: 'interviews',
         title: compName || 'Interview Request',
         subtitle: `${interview.job_title || 'Interview'} • Candidate: ${candName || interview.candidate_id}`,
-        details: `Type: ${interview.interview_type || 'Interview'} • Status: ${interview.overall_status?.replace(/_/g, ' ') || 'Pending'}`,
-        badge: interview.overall_status?.replace(/_/g, ' ') || 'Pending',
+        details: `Type: ${interview.interview_type || 'Interview'} • Status: ${formatSanitizedInterviewStatus(interview.overall_status)}`,
+        badge: formatSanitizedInterviewStatus(interview.overall_status),
         badgeColor: interview.overall_status === 'confirmed' ? '#10B981' : '#8B5CF6',
-        secondaryBadge: interview.proxy_required ? 'Proxy Required' : undefined,
+        secondaryBadge: !isInterviewProxyTerminologyHidden() && interview.proxy_required ? 'Proxy Required' : undefined,
         icon: 'Video',
-        url: isAurrum ? `#aurrum-interviews?search=${encodeURIComponent(candName || compName)}` : `#interview-support?search=${encodeURIComponent(candName || compName)}`,
+        url: isAurrum ? `#aurrum-interviews?search=${encodeURIComponent(candName || compName)}` : `#interviews?search=${encodeURIComponent(candName || compName)}`,
         timestamp: interview.created_at,
         metadata: {
           candidateId: interview.candidate_id,

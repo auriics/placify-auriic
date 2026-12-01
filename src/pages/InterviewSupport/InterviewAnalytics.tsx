@@ -125,16 +125,19 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
     }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [requests, rounds, candidates, journeySearch, proxyFilter]);
 
+  const proxyKey = isInterviewProxyTerminologyHidden() ? 'Specialist Assisted' : 'Proxy Support';
+  const noProxyKey = isInterviewProxyTerminologyHidden() ? 'Direct / Independent' : 'No Proxy';
+
   const chartData = [
     {
       name: 'Screening',
-      'Proxy Support': stats.screening.proxy,
-      'No Proxy': stats.screening.noProxy,
+      [proxyKey]: stats.screening.proxy,
+      [noProxyKey]: stats.screening.noProxy,
     },
     {
       name: isInterviewProxyTerminologyHidden() ? 'Sessions' : 'Interviews',
-      'Proxy Support': stats.interview.proxy,
-      'No Proxy': stats.interview.noProxy,
+      [proxyKey]: stats.interview.proxy,
+      [noProxyKey]: stats.interview.noProxy,
     },
   ];
 
@@ -169,15 +172,15 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
           bg="bg-accent-blue/10"
         />
         <StatCard 
-          label="Interview Total" 
+          label={isInterviewProxyTerminologyHidden() ? "Interview Sessions" : "Interview Total"}
           value={stats.interview.total} 
-          subValue={`${stats.interview.proxyPercent.toFixed(0)}% Proxy Support`}
+          subValue={isInterviewProxyTerminologyHidden() ? `${stats.interview.proxyPercent.toFixed(0)}% Assisted` : `${stats.interview.proxyPercent.toFixed(0)}% Proxy Support`}
           icon={ArrowUpRight}
           color="text-accent-purple"
           bg="bg-accent-purple/10"
         />
         <StatCard 
-          label="Proxy Support Taken" 
+          label={isInterviewProxyTerminologyHidden() ? "Specialist Sessions" : "Proxy Support Taken"}
           value={stats.overall.proxy} 
           subValue="Across all rounds"
           icon={UserCheck}
@@ -185,9 +188,9 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
           bg="bg-accent-green/10"
         />
         <StatCard 
-          label="No Proxy Support" 
+          label={isInterviewProxyTerminologyHidden() ? "Independent Sessions" : "No Proxy Support"}
           value={stats.overall.noProxy} 
-          subValue="Self-attended/Unknown"
+          subValue="Self-attended/Direct"
           icon={UserMinus}
           color="text-accent-red"
           bg="bg-accent-red/10"
@@ -198,7 +201,7 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 bg-bg-secondary border border-border-primary rounded-3xl sm:rounded-[40px] p-5 sm:p-8">
           <h3 className="text-xl font-black text-text-primary mb-8 flex items-center gap-2">
-            Support Breakdown: Screening vs Interview
+            {isInterviewProxyTerminologyHidden() ? 'Session Breakdown: Screening vs Interviews' : 'Support Breakdown: Screening vs Interview'}
           </h3>
           <div className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -208,8 +211,8 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
                 <YAxis stroke="#64748B" fontSize={12} />
                 <Tooltip contentStyle={{backgroundColor: 'var(--bg-secondary)', borderRadius: '16px', border: '1px solid var(--border-primary)'}} />
                 <Legend iconType="circle" />
-                <Bar dataKey="Proxy Support" fill="#00AD8C" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="No Proxy" fill="#EF4444" radius={[6, 6, 0, 0]} />
+                <Bar dataKey={proxyKey} fill="#00AD8C" radius={[6, 6, 0, 0]} />
+                <Bar dataKey={noProxyKey} fill="#EF4444" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -267,7 +270,11 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
                       proxyFilter === f ? "bg-accent-blue text-white shadow-lg shadow-accent-blue/20" : "text-text-muted hover:text-text-primary"
                     )}
                   >
-                    {f.replace('_', ' ')}
+                    {f === 'all' 
+                      ? 'All' 
+                      : f === 'proxy' 
+                      ? (isInterviewProxyTerminologyHidden() ? 'Assisted' : 'Proxy') 
+                      : (isInterviewProxyTerminologyHidden() ? 'Direct' : 'No Proxy')}
                   </button>
                 ))}
               </div>
@@ -281,8 +288,8 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
               <tr className="border-b border-border-primary">
                 <th className="px-8 py-5 text-[10px] font-black text-text-muted uppercase tracking-widest">Candidate & Company</th>
                 <th className="px-8 py-5 text-[10px] font-black text-text-muted uppercase tracking-widest text-center">Screening</th>
-                <th className="px-8 py-5 text-[10px] font-black text-text-muted uppercase tracking-widest text-center">Interviews</th>
-                <th className="px-8 py-5 text-[10px] font-black text-text-muted uppercase tracking-widest text-center">Support Status</th>
+                <th className="px-8 py-5 text-[10px] font-black text-text-muted uppercase tracking-widest text-center">{isInterviewProxyTerminologyHidden() ? 'Sessions' : 'Interviews'}</th>
+                <th className="px-8 py-5 text-[10px] font-black text-text-muted uppercase tracking-widest text-center">{isInterviewProxyTerminologyHidden() ? 'Session Mode' : 'Support Status'}</th>
                 <th className="px-8 py-5 text-[10px] font-black text-text-muted uppercase tracking-widest text-right">Action</th>
               </tr>
             </thead>
@@ -337,7 +344,7 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
                       j.hasProxy ? "bg-accent-green/10 text-accent-green" : "bg-accent-red/10 text-accent-red"
                     )}>
                       {j.hasProxy ? <ShieldCheck className="w-3.5 h-3.5" /> : <ShieldAlert className="w-3.5 h-3.5" />}
-                      {j.hasProxy ? 'Proxy Utilized' : 'Self Attended'}
+                      {j.hasProxy ? (isInterviewProxyTerminologyHidden() ? 'Assisted' : 'Proxy Utilized') : 'Self Attended'}
                     </div>
                   </td>
                   <td className="px-8 py-6 text-right">

@@ -398,7 +398,7 @@ export const BookingPage: React.FC = () => {
       // Fresh, single random draw made exactly here at submit time — never precomputed or shown beforehand.
       const freshAssignment = findBestProxyForWindow(customDate, customStartTime, customEndTime, proxyTeam, allRounds, allAvailabilities, allCalendarEvents);
       if (!freshAssignment.bestProxy) {
-        showToast('No Proxy Specialist is available at this time. Please adjust the slot schedule.', 'error');
+        showToast(isInterviewProxyTerminologyHidden() ? 'No Specialist is available at this time. Please adjust the slot schedule.' : 'No Proxy Specialist is available at this time. Please adjust the slot schedule.', 'error');
         isSubmittingRef.current = false;
         return;
       }
@@ -608,7 +608,7 @@ export const BookingPage: React.FC = () => {
         slot = await checkAndResolveAvailableSlot(selectedSlotId);
       } catch (resolveErr: any) {
         if (resolveErr.message === 'CONFLICT_ALL_BUSY') {
-          showToast('All proxy specialists (Nihal and Rudra) are busy, on leave, or already booked at this exact time. Please select another slot.', 'error');
+          showToast(isInterviewProxyTerminologyHidden() ? 'All specialists are busy or already booked at this exact time. Please select another slot.' : 'All proxy specialists (Nihal and Rudra) are busy, on leave, or already booked at this exact time. Please select another slot.', 'error');
         } else {
           showToast(resolveErr.message || 'Error checking availability. Please try again.', 'error');
         }
@@ -1052,7 +1052,9 @@ export const BookingPage: React.FC = () => {
                         <div>
                           <p className="text-sm font-black text-text-primary">Specialist Available</p>
                           <p className="text-xs font-bold text-text-secondary mt-0.5">
-                            A Proxy Specialist is active and available for this slot. Booking will automatically assign one instantly — the assigned specialist is confirmed and shown after booking.
+                            {isInterviewProxyTerminologyHidden()
+                              ? 'A specialist is active and available for this slot. Confirmation will reserve your time slot instantly.'
+                              : 'A Proxy Specialist is active and available for this slot. Booking will automatically assign one instantly — the assigned specialist is confirmed and shown after booking.'}
                           </p>
                         </div>
                       </div>

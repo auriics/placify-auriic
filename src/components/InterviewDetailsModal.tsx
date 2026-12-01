@@ -306,7 +306,7 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
               {/* Rounds Timeline */}
               <div className="space-y-4">
                 <h3 className="text-lg font-black text-text-primary tracking-tight">
-                  {isInterviewProxyTerminologyHidden() ? 'Discussion Rounds Roadmap' : 'Interview Rounds Roadmap'}
+                  {isInterviewProxyTerminologyHidden() ? 'Session Roadmap' : 'Interview Rounds Roadmap'}
                 </h3>
                 <div className="space-y-4">
                   {reqRounds.map((round, rIndex) => {
@@ -672,7 +672,7 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
             allAvailabilities={availabilities}
             allCalendarEvents={calendarEvents}
             onSuccess={() => {
-              showToast('Proxy reassigned successfully!', 'success');
+              showToast(isInterviewProxyTerminologyHidden() ? 'Specialist assigned successfully!' : 'Proxy reassigned successfully!', 'success');
               setReassignConfig(null);
             }}
           />

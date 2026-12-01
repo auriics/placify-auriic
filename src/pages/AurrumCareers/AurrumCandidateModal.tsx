@@ -1,4 +1,4 @@
-import { isPaymentsRevenueDisabled } from '../../lib/featureFlags';
+import { isPaymentsRevenueDisabled, isInterviewProxyTerminologyHidden } from '../../lib/featureFlags';
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Upload, FileText, Sparkles, User as UserIcon, Phone, Mail, MapPin, DollarSign, Briefcase } from 'lucide-react';
 import { Candidate, User } from '../../types';
@@ -30,7 +30,7 @@ export const AURRUM_STAGES: {
   { value: 'lead', label: '1. Candidate / Lead', color: '#3B82F6' },
   { value: 'sales', label: '2. In Sales', color: '#F59E0B' },
   { value: 'converted', label: '3. Sales Converted', color: '#10B981' },
-  { value: 'interview_support', label: '4. Interview Support', color: '#8B5CF6' },
+  { value: 'interview_support', label: isInterviewProxyTerminologyHidden() ? '4. In Pipeline' : '4. Interview Support', color: '#8B5CF6' },
   { value: 'not_interested', label: 'Not Interested', color: '#6B7280' },
   { value: 'not_eligible', label: 'Not Eligible', color: '#F43F5E' },
 ];
@@ -91,7 +91,7 @@ export const AurrumCandidateModal: React.FC<AurrumCandidateModalProps> = ({
     skills: '',
     lead_source: 'LinkedIn',
     assigned_sales: '',
-    package_name: 'Aurrum Interview Support',
+    package_name: isInterviewProxyTerminologyHidden() ? 'Aurrum Package' : 'Aurrum Interview Support',
     package_amount: 0,
     aurrum_stage: 'lead' as NonNullable<Candidate['aurrum_stage']>,
     aurrum_sales_status: 'New Lead' as NonNullable<Candidate['aurrum_sales_status']>,
@@ -116,7 +116,9 @@ export const AurrumCandidateModal: React.FC<AurrumCandidateModalProps> = ({
         skills: candidate.skills || '',
         lead_source: candidate.lead_source || 'LinkedIn',
         assigned_sales: candidate.assigned_sales ? String(candidate.assigned_sales) : '',
-        package_name: candidate.package_name || 'Aurrum Interview Support',
+        package_name: candidate.package_name
+          ? (isInterviewProxyTerminologyHidden() && /interview|support|proxy/i.test(candidate.package_name) ? 'Aurrum Package' : candidate.package_name)
+          : (isInterviewProxyTerminologyHidden() ? 'Aurrum Package' : 'Aurrum Interview Support'),
         package_amount: Number(candidate.package_amount) || 0,
         aurrum_stage: resolveAurrumStage(candidate),
         aurrum_sales_status: candidate.aurrum_sales_status || 'New Lead',
@@ -138,7 +140,7 @@ export const AurrumCandidateModal: React.FC<AurrumCandidateModalProps> = ({
         skills: '',
         lead_source: 'LinkedIn',
         assigned_sales: (user?.role === 'jpc_sales' || user?.role === 'aurrum_sales') ? String(user.id) : '',
-        package_name: 'Aurrum Interview Support',
+        package_name: isInterviewProxyTerminologyHidden() ? 'Aurrum Package' : 'Aurrum Interview Support',
         package_amount: 0,
         aurrum_stage: 'lead',
         aurrum_sales_status: 'New Lead',
@@ -449,7 +451,7 @@ export const AurrumCandidateModal: React.FC<AurrumCandidateModalProps> = ({
               >
                 {AURRUM_STAGES.map(st => (
                   <option key={st.value} value={st.value}>
-                    {st.label}
+                    {isInterviewProxyTerminologyHidden() && st.value === 'interview_support' ? '4. In Pipeline' : st.label}
                   </option>
                 ))}
               </select>
@@ -651,7 +653,7 @@ export const AurrumCandidateModal: React.FC<AurrumCandidateModalProps> = ({
               rows={3}
               value={formData.notes}
               onChange={e => setFormData({ ...formData, notes: e.target.value })}
-              placeholder="Candidate notes, sales discussion, or interview requirements..."
+              placeholder={isInterviewProxyTerminologyHidden() ? "Candidate notes, sales discussion, or key requirements..." : "Candidate notes, sales discussion, or interview requirements..."}
               className="w-full px-4 py-3 bg-bg-tertiary border border-border-primary rounded-xl text-sm text-text-primary focus:border-accent-blue outline-none resize-none"
             />
           </div>

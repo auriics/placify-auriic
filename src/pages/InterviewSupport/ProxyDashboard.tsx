@@ -44,6 +44,7 @@ import {
   validateInterviewTimeWindow, 
   INTERVIEW_SCHEDULING_WINDOW_MESSAGE,
   cleanupDuplicateProxySlots,
+  generateDefaultProxySlots,
   checkAndExpireUserLeave,
   checkAndExpireTeamLeaves
 } from '../../services/interviewService';
@@ -621,17 +622,23 @@ export const ProxyDashboard: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-black text-text-primary tracking-tight">Proxy Central</h1>
+          <h1 className="text-3xl sm:text-4xl font-black text-text-primary tracking-tight">
+            {isInterviewProxyTerminologyHidden() ? 'Specialist Central' : 'Proxy Central'}
+          </h1>
           <p className="text-text-secondary mt-2 flex items-center gap-2 text-sm sm:text-base">
             <Clock className="w-4 h-4 text-accent-blue shrink-0" />
-            {isHigherAuthority ? "View and manage proxy expert schedules and assignments" : "Manage your availability and upcoming interview support"}
+            {isHigherAuthority 
+              ? (isInterviewProxyTerminologyHidden() ? "View and manage specialist schedules and assignments" : "View and manage proxy expert schedules and assignments") 
+              : (isInterviewProxyTerminologyHidden() ? "Manage your availability and upcoming discussions" : "Manage your availability and upcoming interview support")}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
           {isHigherAuthority && (
             <div className="flex items-center gap-3 bg-bg-secondary p-3 rounded-2xl border border-border-primary w-full sm:w-auto">
-              <span className="text-[10px] font-black text-text-muted uppercase tracking-widest shrink-0">Proxy Member:</span>
+              <span className="text-[10px] font-black text-text-muted uppercase tracking-widest shrink-0">
+                {isInterviewProxyTerminologyHidden() ? 'Specialist Member:' : 'Proxy Member:'}
+              </span>
               <div className="flex items-center gap-2 flex-1 sm:flex-initial">
                 <select
                   value={selectedProxyId || activeProxyId}

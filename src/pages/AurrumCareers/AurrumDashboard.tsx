@@ -198,7 +198,7 @@ export const AurrumDashboard: React.FC = () => {
       <AurrumFlowHeader
         activeStep="dashboard"
         title="Aurrum Careers Dashboard"
-        subtitle="Dedicated analytics, candidate counts, sales conversion, and Interview Support overview for Aurrum Careers."
+        subtitle={isInterviewProxyTerminologyHidden() ? "Dedicated analytics, candidate counts, and pipeline overview for Aurrum Careers." : "Dedicated analytics, candidate counts, sales conversion, and Interview Support overview for Aurrum Careers."}
         actions={
           <>
             <button
@@ -216,7 +216,9 @@ export const AurrumDashboard: React.FC = () => {
       />
 
       {/* Aurrum Real-Time Team Leave & Office Holiday Alert */}
-      <ProxyLeaveBanner team={allUsers} brand="aurrum" contextTitle="Aurrum Live Notice" />
+      {!isInterviewProxyTerminologyHidden() && (
+        <ProxyLeaveBanner team={allUsers} brand="aurrum" contextTitle="Aurrum Live Notice" />
+      )}
 
       {/* KPI Metrics Grid (Strictly Aurrum Only) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -268,7 +270,7 @@ export const AurrumDashboard: React.FC = () => {
           </div>
           <p className="text-2xl sm:text-3xl font-black text-text-primary">{metrics.converted}</p>
           <p className="text-[11px] font-bold text-text-muted uppercase tracking-wider mt-1">
-            Converted to Support
+            {isInterviewProxyTerminologyHidden() ? 'Converted Clients' : 'Converted to Support'}
           </p>
         </a>
 
@@ -332,7 +334,7 @@ export const AurrumDashboard: React.FC = () => {
             </div>
             <h3 className="text-lg font-black text-text-primary mt-2">Aurrum Sales Pipeline</h3>
             <p className="text-xs text-text-secondary mt-1">
-              Track Aurrum leads, follow-ups, and conversions into Interview Support.
+              Track Aurrum leads, follow-ups, and conversions into {isInterviewProxyTerminologyHidden() ? 'the pipeline' : 'Interview Support'}.
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-border-primary flex items-center justify-between text-xs font-bold text-amber-500">
@@ -353,16 +355,16 @@ export const AurrumDashboard: React.FC = () => {
               <Video className="w-5 h-5 text-purple-400" />
             </div>
             <h3 className="text-lg font-black text-text-primary mt-2">
-              {isInterviewProxyTerminologyHidden() ? 'Candidate Interviews' : 'Interview Support & Proxy'}
+              {isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support & Proxy'}
             </h3>
             <p className="text-xs text-text-secondary mt-1">
               {isInterviewProxyTerminologyHidden()
-                ? 'Manage candidate interview bookings, current rounds, and upcoming schedules.'
+                ? 'Manage candidate bookings, session details, and upcoming schedules.'
                 : 'Manage Interview Support bookings, current interviews, proxy availability, and assignments.'}
             </p>
           </div>
           <div className="mt-4 pt-3 border-t border-border-primary flex items-center justify-between text-xs font-bold text-purple-400">
-            <span>{isInterviewProxyTerminologyHidden() ? 'Open Candidate Interviews' : 'Open Interview Support'}</span>
+            <span>{isInterviewProxyTerminologyHidden() ? 'Open Candidate Discussions' : 'Open Interview Support'}</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </div>
         </a>

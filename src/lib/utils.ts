@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { isInterviewProxyTerminologyHidden } from './featureFlags';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -733,20 +734,23 @@ export function validateInterviewTimeWindow(
   durationMinutes?: number,
   interviewDate?: string
 ): TimeWindowValidationResult {
+  const prefix = isInterviewProxyTerminologyHidden() ? 'Scheduled' : 'Interview';
+  const lowerPrefix = isInterviewProxyTerminologyHidden() ? 'scheduled' : 'interview';
+
   if (!startTimeStr) {
     return { isValid: false, error: 'Start time is required.' };
   }
 
   const startM = getEasternTimeMinutes(startTimeStr, interviewDate);
   if (startM === null) {
-    return { isValid: false, error: 'Invalid interview start time format.' };
+    return { isValid: false, error: `Invalid ${lowerPrefix} start time format.` };
   }
 
   let endM: number | null = null;
   if (endTimeStr) {
     endM = getEasternTimeMinutes(endTimeStr, interviewDate);
     if (endM === null) {
-      return { isValid: false, error: 'Invalid interview end time format.' };
+      return { isValid: false, error: `Invalid ${lowerPrefix} end time format.` };
     }
   } else if (durationMinutes && durationMinutes > 0) {
     endM = startM + durationMinutes;
@@ -758,7 +762,7 @@ export function validateInterviewTimeWindow(
       isValid: false,
       startMinutes: startM,
       endMinutes: endM ?? undefined,
-      error: 'Interview start time cannot be earlier than 4:15 AM EST. Allowed scheduling window is 4:15 AM – 5:15 PM EST.'
+      error: `${prefix} start time cannot be earlier than 4:15 AM EST. Allowed scheduling window is 4:15 AM – 5:15 PM EST.`
     };
   }
 
@@ -768,7 +772,7 @@ export function validateInterviewTimeWindow(
       isValid: false,
       startMinutes: startM,
       endMinutes: endM ?? undefined,
-      error: 'Interview start time cannot be at or after 5:15 PM EST. Allowed scheduling window is 4:15 AM – 5:15 PM EST.'
+      error: `${prefix} start time cannot be at or after 5:15 PM EST. Allowed scheduling window is 4:15 AM – 5:15 PM EST.`
     };
   }
 
@@ -780,7 +784,7 @@ export function validateInterviewTimeWindow(
         isValid: false,
         startMinutes: startM,
         endMinutes: endM,
-        error: 'Interview end time must be after start time.'
+        error: `${prefix} end time must be after start time.`
       };
     }
 
@@ -790,7 +794,7 @@ export function validateInterviewTimeWindow(
         isValid: false,
         startMinutes: startM,
         endMinutes: endM,
-        error: 'Interview end time cannot be later than 5:15 PM EST. Allowed scheduling window is 4:15 AM – 5:15 PM EST.'
+        error: `${prefix} end time cannot be later than 5:15 PM EST. Allowed scheduling window is 4:15 AM – 5:15 PM EST.`
       };
     }
   }
