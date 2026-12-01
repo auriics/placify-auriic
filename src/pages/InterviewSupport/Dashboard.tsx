@@ -548,7 +548,7 @@ export const InterviewSupportDashboard: React.FC = () => {
 
 
       {/* Copyable General Onboarding Link Card */}
-      {(user?.role === 'jpc_cs' || user?.role === 'administrator' || user?.role === 'jpc_sysadmin' || user?.role === 'jpc_manager') && (
+      {!isInterviewProxyTerminologyHidden() && (user?.role === 'jpc_cs' || user?.role === 'administrator' || user?.role === 'jpc_sysadmin' || user?.role === 'jpc_manager') && (
         <motion.div 
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
@@ -967,22 +967,24 @@ export const InterviewSupportDashboard: React.FC = () => {
                                     )}
                                   </div>
                                 )}
-                                {round.booking_link_token ? (
-                                  <button 
-                                    onClick={() => copyBookingLink(round.booking_link_token!)}
-                                    className="p-1.5 text-accent-blue hover:bg-accent-blue/10 rounded-lg transition-all"
-                                    title="Copy Booking Link"
-                                  >
-                                    <Copy className="w-3.5 h-3.5" />
-                                  </button>
-                                ) : (
-                                  canCreateRequest && (
+                                {!isInterviewProxyTerminologyHidden() && (
+                                  round.booking_link_token ? (
                                     <button 
-                                      onClick={() => handleGenerateLink(req.id, round.id)}
-                                      className="text-[9px] font-bold text-accent-blue hover:underline"
+                                      onClick={() => copyBookingLink(round.booking_link_token!)}
+                                      className="p-1.5 text-accent-blue hover:bg-accent-blue/10 rounded-lg transition-all"
+                                      title="Copy Booking Link"
                                     >
-                                      Generate Link
+                                      <Copy className="w-3.5 h-3.5" />
                                     </button>
+                                  ) : (
+                                    canCreateRequest && (
+                                      <button 
+                                        onClick={() => handleGenerateLink(req.id, round.id)}
+                                        className="text-[9px] font-bold text-accent-blue hover:underline"
+                                      >
+                                        Generate Link
+                                      </button>
+                                    )
                                   )
                                 )}
                                 {canEditProtectedAll && (
@@ -1010,7 +1012,7 @@ export const InterviewSupportDashboard: React.FC = () => {
                        View Full Details
                     </button>
                     
-                    {(user?.role === 'jpc_recruiter' || user?.role === 'jpc_marketing' || user?.role === 'administrator' || user?.role === 'jpc_manager' || user?.role === 'jpc_proxy') && (req.overall_status === 'pending_request' || req.overall_status === 'booking_link_generated') && (
+                    {!isInterviewProxyTerminologyHidden() && (user?.role === 'jpc_recruiter' || user?.role === 'jpc_marketing' || user?.role === 'administrator' || user?.role === 'jpc_manager' || user?.role === 'jpc_proxy') && (req.overall_status === 'pending_request' || req.overall_status === 'booking_link_generated') && (
                       <button 
                         onClick={() => {
                           const roundWithLink = reqRounds.find(r => r.booking_link_token);
@@ -1028,7 +1030,7 @@ export const InterviewSupportDashboard: React.FC = () => {
                       </button>
                     )}
 
-                    {reqRounds.find(r => r.booking_link_token) && (
+                    {!isInterviewProxyTerminologyHidden() && reqRounds.find(r => r.booking_link_token) && (
                       <button 
                         onClick={() => {
                           const roundWithLink = reqRounds.find(r => r.booking_link_token);
@@ -1065,7 +1067,7 @@ export const InterviewSupportDashboard: React.FC = () => {
                       </button>
                     )}
 
-                    {(user?.role === 'jpc_recruiter' || user?.role === 'jpc_marketing' || user?.role === 'administrator' || user?.role === 'jpc_manager' || user?.role === 'jpc_proxy') && req.overall_status === 'booking_link_generated' && (
+                    {!isInterviewProxyTerminologyHidden() && (user?.role === 'jpc_recruiter' || user?.role === 'jpc_marketing' || user?.role === 'administrator' || user?.role === 'jpc_manager' || user?.role === 'jpc_proxy') && req.overall_status === 'booking_link_generated' && (
                       <button 
                         onClick={() => {
                           const roundWithLink = reqRounds.find(r => r.booking_link_token);

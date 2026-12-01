@@ -742,45 +742,45 @@ export const AurrumInterviewSupport: React.FC = () => {
       </div>
 
       {/* Direct Self-Service Booking Link Banner */}
-      <div className="bg-gradient-to-r from-amber-500/10 via-bg-secondary to-accent-blue/10 border border-amber-500/30 p-5 sm:p-6 rounded-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="w-5 h-5 rounded-lg bg-amber-500 flex items-center justify-center text-black">
-              <Link2 className="w-3.5 h-3.5" />
-            </span>
-            <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">
-              {isInterviewProxyTerminologyHidden() ? "Direct Candidate Schedule Link" : "Direct Interview Support Booking Link"}
-            </span>
+      {!isInterviewProxyTerminologyHidden() && (
+        <div className="bg-gradient-to-r from-amber-500/10 via-bg-secondary to-accent-blue/10 border border-amber-500/30 p-5 sm:p-6 rounded-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-lg bg-amber-500 flex items-center justify-center text-black">
+                <Link2 className="w-3.5 h-3.5" />
+              </span>
+              <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">
+                Direct Interview Support Booking Link
+              </span>
+            </div>
+            <h2 className="text-base sm:text-lg font-black text-text-primary">
+              Self-Service Interview Support Slot Booking
+            </h2>
+            <p className="text-xs text-text-secondary max-w-2xl">
+              Share this link with candidates so they can submit their interview details, select an available EST time slot, and automatically reserve an available Proxy Team member.
+            </p>
           </div>
-          <h2 className="text-base sm:text-lg font-black text-text-primary">
-            {isInterviewProxyTerminologyHidden() ? "Self-Service Candidate Schedule" : "Self-Service Interview Support Slot Booking"}
-          </h2>
-          <p className="text-xs text-text-secondary max-w-2xl">
-            {isInterviewProxyTerminologyHidden()
-              ? "Share this link with candidates so they can submit their details and select an available EST time slot."
-              : "Share this link with candidates so they can submit their interview details, select an available EST time slot, and automatically reserve an available Proxy Team member."}
-          </p>
+          <div className="flex items-center gap-2.5 w-full lg:w-auto shrink-0">
+            <input
+              readOnly
+              value={`${window.location.origin}/#book-interview/interview-support-only`}
+              className="flex-1 lg:w-72 px-3.5 py-2.5 bg-bg-tertiary border border-border-primary rounded-xl text-xs font-mono font-bold text-text-primary"
+            />
+            <button
+              onClick={() => {
+                navigator.clipboard.writeText(
+                  `${window.location.origin}/#book-interview/interview-support-only`
+                );
+                showToast('Direct Interview Support booking link copied!', 'success');
+              }}
+              className="px-4 py-2.5 bg-amber-500 text-black text-xs font-black rounded-xl hover:bg-amber-400 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              Copy Link
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-2.5 w-full lg:w-auto shrink-0">
-          <input
-            readOnly
-            value={`${window.location.origin}/#book-interview/interview-support-only`}
-            className="flex-1 lg:w-72 px-3.5 py-2.5 bg-bg-tertiary border border-border-primary rounded-xl text-xs font-mono font-bold text-text-primary"
-          />
-          <button
-            onClick={() => {
-              navigator.clipboard.writeText(
-                `${window.location.origin}/#book-interview/interview-support-only`
-              );
-              showToast(isInterviewProxyTerminologyHidden() ? 'Direct scheduling link copied!' : 'Direct Interview Support booking link copied!', 'success');
-            }}
-            className="px-4 py-2.5 bg-amber-500 text-black text-xs font-black rounded-xl hover:bg-amber-400 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
-          >
-            <Copy className="w-3.5 h-3.5" />
-            Copy Link
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* Navigation Tabs & Filters */}
       <div className="bg-bg-secondary p-3 rounded-2xl border border-border-primary space-y-3">
@@ -789,7 +789,9 @@ export const AurrumInterviewSupport: React.FC = () => {
             [
               { id: 'today', label: 'Today' },
               { id: 'upcoming', label: 'Upcoming' },
-              { id: 'bookings', label: isInterviewProxyTerminologyHidden() ? 'Direct Links & Status' : 'Booking Links & Status' },
+              ...(!isInterviewProxyTerminologyHidden() ? [
+                { id: 'bookings' as TabType, label: 'Booking Links & Status' },
+              ] : []),
               { id: 'pending_bookings', label: isInterviewProxyTerminologyHidden() ? 'Pending Schedules' : 'Pending Bookings' },
               { id: 'booked', label: isInterviewProxyTerminologyHidden() ? 'Confirmed' : 'Confirmed' },
               { id: 'live', label: isInterviewProxyTerminologyHidden() ? 'Live Now' : 'Live Now' },
@@ -1148,7 +1150,7 @@ export const AurrumInterviewSupport: React.FC = () => {
       )}
 
       {/* TAB 4: BOOKING LINKS & STATUS */}
-      {activeTab === 'bookings' && (
+      {!isInterviewProxyTerminologyHidden() && activeTab === 'bookings' && (
         <div className="bg-bg-secondary border border-border-primary rounded-2xl overflow-hidden">
           <div className="p-5 border-b border-border-primary flex items-center justify-between">
             <div>
@@ -1562,26 +1564,28 @@ export const AurrumInterviewSupport: React.FC = () => {
                                       )}
 
                                       <div className="flex items-center gap-2 shrink-0">
-                                        {round.booking_link_token ? (
-                                          <button
-                                            onClick={() =>
-                                              copyBookingLink(round.booking_link_token!)
-                                            }
-                                            className="p-1.5 text-amber-500 hover:bg-amber-500/10 rounded-lg transition-all cursor-pointer"
-                                            title="Copy Booking Link"
-                                          >
-                                            <Copy className="w-3.5 h-3.5" />
-                                          </button>
-                                        ) : (
-                                          canManageInterviews && (
+                                        {!isInterviewProxyTerminologyHidden() && (
+                                          round.booking_link_token ? (
                                             <button
                                               onClick={() =>
-                                                handleGenerateLink(req.id, round.id)
+                                                copyBookingLink(round.booking_link_token!)
                                               }
-                                              className="text-[10px] font-bold text-amber-500 hover:underline cursor-pointer"
+                                              className="p-1.5 text-amber-500 hover:bg-amber-500/10 rounded-lg transition-all cursor-pointer"
+                                              title="Copy Booking Link"
                                             >
-                                              Generate Link
+                                              <Copy className="w-3.5 h-3.5" />
                                             </button>
+                                          ) : (
+                                            canManageInterviews && (
+                                              <button
+                                                onClick={() =>
+                                                  handleGenerateLink(req.id, round.id)
+                                                }
+                                                className="text-[10px] font-bold text-amber-500 hover:underline cursor-pointer"
+                                              >
+                                                Generate Link
+                                              </button>
+                                            )
                                           )
                                         )}
                                         {canEditSchedule && (
@@ -1617,7 +1621,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                             {isInterviewProxyTerminologyHidden() ? 'View Details' : 'View Interview Details'}
                           </button>
 
-                          {canManageInterviews &&
+                          {!isInterviewProxyTerminologyHidden() && canManageInterviews &&
                             (req.overall_status === 'pending_request' ||
                               req.overall_status === 'booking_link_generated') && (
                               <button
