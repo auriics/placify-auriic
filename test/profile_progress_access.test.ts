@@ -90,14 +90,28 @@ function makeCandidate(overrides: Partial<Candidate> = {}): Candidate {
   };
 }
 
-test('canViewProfileProgressList grants access strictly to higher-authority roles', () => {
+test('canViewProfileProgressList grants access strictly to higher-authority roles and Pratik Shah', () => {
   assert.equal(canViewProfileProgressList(makeUser({ role: 'administrator' })), true);
   assert.equal(canViewProfileProgressList(makeUser({ role: 'jpc_sysadmin' })), true);
   assert.equal(canViewProfileProgressList(makeUser({ role: 'jpc_manager' })), true);
   assert.equal(canViewProfileProgressList(makeUser({ role: 'jpc_cs', profile_handling_access: 'Day Shift' })), true);
+
+  // Active Pratik Shah is granted access
+  assert.equal(
+    canViewProfileProgressList(
+      makeUser({
+        id: PRATIK_SHAH_USER_ID,
+        username: PRATIK_SHAH_USERNAME,
+        email: PRATIK_SHAH_EMAIL,
+        display_name: 'Pratik Shah',
+        role: 'jpc_sales',
+      })
+    ),
+    true
+  );
 });
 
-test('canViewProfileProgressList denies lower-level roles, Aurrum roles, deleted users, and null', () => {
+test('canViewProfileProgressList denies other lower-level roles, Aurrum roles, deleted users, and null', () => {
   const deniedRoles: User['role'][] = [
     'jpc_sales',
     'jpc_lead_gen',
@@ -121,7 +135,7 @@ test('canViewProfileProgressList denies lower-level roles, Aurrum roles, deleted
     );
   }
 
-  // Explicitly verify Pratik Shah (jpc_sales) is denied from higher-authority sidebar view
+  // Deleted Pratik Shah account is denied
   assert.equal(
     canViewProfileProgressList(
       makeUser({
@@ -130,6 +144,7 @@ test('canViewProfileProgressList denies lower-level roles, Aurrum roles, deleted
         email: PRATIK_SHAH_EMAIL,
         display_name: 'Pratik Shah',
         role: 'jpc_sales',
+        deleted_at: '2026-12-01T00:00:00.000Z',
       })
     ),
     false
@@ -247,10 +262,10 @@ test('buildHigherAuthorityProfileProgressRecords enforces authorization, restric
   const interviews: InterviewSupportRequest[] = [];
   const targetRequests: TargetReductionRequest[] = [];
 
-  // Unauthorized roles must get empty array
+  // Other lower-level roles (e.g. another sales rep or recruiter) must get empty array
   assert.deepEqual(
     buildHigherAuthorityProfileProgressRecords({
-      user: salesRepA,
+      user: salesRepB,
       candidates,
       allUsers,
       applications,
@@ -273,6 +288,23 @@ test('buildHigherAuthorityProfileProgressRecords enforces authorization, restric
       targetRequests,
     }),
     []
+  );
+
+  // Pratik Shah receives strictly his own assigned active non-Aurrum profiles
+  const pratikOwnRecords = buildHigherAuthorityProfileProgressRecords({
+    user: salesRepA,
+    candidates,
+    allUsers,
+    applications,
+    followUps,
+    resumeRequests,
+    interviews,
+    targetRequests,
+    todayStr: '2026-12-06',
+  });
+  assert.deepEqual(
+    pratikOwnRecords.map((r) => r.candidate.id).sort(),
+    ['c-1', 'c-1b']
   );
 
   // Admin sees strictly Pratik Shah's active non-Aurrum, non-deleted profiles ONLY
