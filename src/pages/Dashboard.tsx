@@ -5,7 +5,6 @@ import { subscribeToCollection, subscribeToQuery, markNotificationAsRead, markAl
 import { STAGES } from '../constants';
 import { isCompletedStageDisabled, isOfferStageDisabled, isPaymentsRevenueDisabled, isStageDisabled, isAurrumRestrictedForUser, isInterviewStaffIdentitiesHidden, isInterviewProxyTerminologyHidden, isPipelineInterviewingDisabled } from '../lib/featureFlags';
 import { resolveRequestBusinessBrand, getRequestBusinessLabel } from '../lib/requestSource';
-import { isPratikShahUser } from '../lib/pratikProfileProgress';
 import { TimeZoneClocks } from '../components/TimeZoneClocks';
 import { 
   Users, CheckCircle2, Clock, UserX, ArrowRight, LayoutGrid, Phone, Calendar, 
@@ -24,7 +23,6 @@ import { SMTPConfigModal } from '../components/SMTPConfigModal';
 import { ComplianceOfferApprovalModal } from '../components/ComplianceOfferApprovalModal';
 import { CelebrationBanner } from '../components/CelebrationBanner';
 import { ProxyLeaveBanner } from '../components/ProxyLeaveBanner';
-import { PratikProfileProgressList } from '../components/PratikProfileProgressList';
 import { db, firebaseConfig } from '../firebase';
 import { query, collection, where, limit, doc, getDoc, getCountFromServer } from 'firebase/firestore';
 import * as XLSX from 'xlsx';
@@ -935,24 +933,6 @@ export const Dashboard: React.FC = () => {
           </motion.div>
         ))}
       </div>
-
-      {/* Exclusive Profile Progress Data List for Pratik Shah */}
-      {isPratikShahUser(user) && (
-        <PratikProfileProgressList
-          user={user}
-          candidates={candidates}
-          allUsers={allUsers}
-          applications={applications}
-          followUps={followUps}
-          resumeRequests={resumeRequests}
-          interviews={interviews}
-          targetRequests={targetRequests}
-          onSelectCandidate={(candidate) => {
-            setSelectedCandidate(candidate);
-            setIsSheetOpen(true);
-          }}
-        />
-      )}
 
       {/* CS Head / Compliance Head: High-Priority Offer Approvals Action Section */}
       {isComplianceHead(user) && pendingOfferApprovals.length > 0 && (

@@ -27,6 +27,7 @@ import {
   Zap,
   TrendingUp,
   FolderTree,
+  Layers,
   Sparkles,
   Calendar
 } from 'lucide-react';
@@ -35,7 +36,7 @@ import { subscribeToCollection, updateSalesAvailability } from '../services/stor
 import { useToast } from '../contexts/ToastContext';
 import { isProxyUser } from '../services/interviewService';
 import { FollowUp, Candidate, User, isAurrumRole } from '../types';
-import { canUserAccessCandidate, canViewHolidayCalendar, canViewTeamProfileDistribution } from '../lib/permissions';
+import { canUserAccessCandidate, canViewHolidayCalendar, canViewProfileProgressList, canViewTeamProfileDistribution } from '../lib/permissions';
 
 interface SidebarProps {
   currentHash: string;
@@ -176,6 +177,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash, isOpen, setIsOpen
       hash: '#target-dashboard', 
       icon: TrendingUp, 
       visible: !isAurrumOnlyUser && (user?.role === 'administrator' || user?.role === 'jpc_sysadmin' || user?.role === 'jpc_manager' || user?.role === 'jpc_cs' || user?.role === 'jpc_compliance_person')
+    },
+    { 
+      label: 'Profile Progress Data List', 
+      hash: '#profile-progress', 
+      icon: Layers, 
+      visible: !isAurrumOnlyUser && canViewProfileProgressList(user)
     },
     { 
       label: 'CV Repository', 

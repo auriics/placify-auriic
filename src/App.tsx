@@ -12,7 +12,7 @@ import { ToastProvider } from './contexts/ToastContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Sidebar } from './components/Sidebar';
 import { isProxyUser } from './services/interviewService';
-import { canViewHolidayCalendar, canViewTeamProfileDistribution } from './lib/permissions';
+import { canViewHolidayCalendar, canViewProfileProgressList, canViewTeamProfileDistribution } from './lib/permissions';
 import { isAurrumRole } from './types';
 import { AddCandidateModal } from './components/AddCandidateModal';
 import { NotificationList } from './components/NotificationList';
@@ -54,6 +54,7 @@ const AurrumSales = lazyWithRetry(() => import('./pages/AurrumCareers/AurrumSale
 const AurrumInterviewSupport = lazyWithRetry(() => import('./pages/AurrumCareers/AurrumInterviewSupport').then(m => ({ default: m.AurrumInterviewSupport })), 'AurrumInterviewSupport');
 const AurrumTeam = lazyWithRetry(() => import('./pages/AurrumCareers/AurrumTeam').then(m => ({ default: m.AurrumTeam })), 'AurrumTeam');
 const HolidayCalendar = lazyWithRetry(() => import('./pages/HolidayCalendar').then(m => ({ default: m.HolidayCalendar })), 'HolidayCalendar');
+const ProfileProgressPage = lazyWithRetry(() => import('./pages/ProfileProgressPage').then(m => ({ default: m.ProfileProgressPage })), 'ProfileProgressPage');
 
 const PageLoader = () => (
   <div className="flex-1 flex items-center justify-center p-20">
@@ -266,6 +267,9 @@ const AppContent: React.FC = () => {
       case '#target-dashboard':
         if (user?.role !== 'administrator' && user?.role !== 'jpc_sysadmin' && user?.role !== 'jpc_manager' && user?.role !== 'jpc_cs' && user?.role !== 'jpc_compliance_person') return <Dashboard />;
         return <TargetDashboard />;
+      case '#profile-progress':
+        if (!canViewProfileProgressList(user)) return <Dashboard />;
+        return <ProfileProgressPage />;
       case '#cv-repository':
         if (user?.role !== 'administrator' && user?.role !== 'jpc_sysadmin' && user?.role !== 'jpc_manager' && user?.role !== 'jpc_cs' && user?.role !== 'jpc_compliance_person' && user?.role !== 'jpc_resume' && user?.role !== 'jpc_marketing' && !isProxyUser(user)) return <Dashboard />;
         return <CVRepository />;

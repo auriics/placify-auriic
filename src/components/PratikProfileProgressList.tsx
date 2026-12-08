@@ -41,10 +41,15 @@ import {
   isPaymentsRevenueDisabled,
 } from '../lib/featureFlags';
 import {
+  canUserAccessCandidate,
+  canViewProfileProgressList,
+} from '../lib/permissions';
+import {
   ONBOARDING_MILESTONES,
   PratikDateFilterPreset,
   ProfileProgressRecord,
   STAGE_ORDER,
+  buildHigherAuthorityProfileProgressRecords,
   buildPratikProfileProgressRecords,
   computePratikDateRange,
   getDisplayStageInfo,
@@ -66,6 +71,7 @@ interface PratikProfileProgressListProps {
   interviews: InterviewSupportRequest[];
   targetRequests: TargetReductionRequest[];
   onSelectCandidate: (candidate: Candidate) => void;
+  mode?: 'higher_authority' | 'pratik';
 }
 
 type ProgressFilterType =
@@ -319,7 +325,10 @@ const ProfileProgressRow = React.memo(
         </div>
 
         {/* 5. Assigned Team */}
-        <div className="w-44 shrink-0 hidden xl:block space-y-0.5 overflow-hidden text-[10px]">
+        <div className="w-44 shrink-0 hidden xl:block space-y-0.5 overflow-hidden text-[10px] leading-tight">
+          <p className="truncate text-text-secondary" title={`Sales: ${record.assignedTeam.sales}`}>
+            <span className="text-text-muted font-bold">SLS:</span> {record.assignedTeam.sales}
+          </p>
           <p className="truncate text-text-secondary" title={`CS: ${record.assignedTeam.cs}`}>
             <span className="text-text-muted font-bold">CS:</span> {record.assignedTeam.cs}
           </p>
@@ -376,9 +385,16 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
   interviews,
   targetRequests,
   onSelectCandidate,
+  mode = 'higher_authority',
 }) => {
+  const isHigherAuthorityMode = mode === 'higher_authority';
+  const isAuthorized = isHigherAuthorityMode
+    ? canViewProfileProgressList(user)
+    : isPratikShahUser(user);
+
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 300);
+  const [salesRepFilter, setSalesRepFilter] = useState<string>('all');
   const [stageFilter, setStageFilter] = useState<string>('all');
   const [progressFilter, setProgressFilter] = useState<ProgressFilterType>('all');
   const [shiftFilter, setShiftFilter] = useState<string>('all');
@@ -402,7 +418,7 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
 
   // On-demand bounded Firestore query when a date range extends earlier than current month
   useEffect(() => {
-    if (!isPratikShahUser(user) || !activeDateRange) {
+    if (!isAuthorized || !activeDateRange) {
       setHistoricalApps(null);
       setIsLoadingRangeApps(false);
       return;
@@ -456,24 +472,69 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
     return () => {
       cancelled = true;
     };
-  }, [user, activeDateRange]);
+  }, [isAuthorized, activeDateRange]);
 
   const effectiveApplications = historicalApps ?? applications;
 
+  const salesRepOptions = useMemo(() => {
+    if (!isHigherAuthorityMode || !isAuthorized) return [];
+    const usersById = new Map<string, User>();
+    allUsers.forEach((u) => {
+      if (u.id !== undefined && u.id !== null) {
+        usersById.set(String(u.id).trim(), u);
+      }
+    });
+
+    const counts = new Map<string, number>();
+    for (let i = 0; i < candidates.length; i++) {
+      const c = candidates[i];
+      if (!c || Boolean(c.deleted_at) || c.crm_brand === 'aurrum') continue;
+      if (!canUserAccessCandidate(c, user || null, allUsers)) continue;
+      const key = String(c.assigned_sales || '').trim() || 'unassigned';
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+
+    return Array.from(counts.entries())
+      .map(([id, count]) => {
+        const matched = id === 'unassigned' ? null : usersById.get(id);
+        const label = id === 'unassigned' ? 'Unassigned Sales' : matched?.display_name || matched?.username || id;
+        return { id, label, count };
+      })
+      .sort((a, b) => {
+        if (a.id === 'unassigned') return 1;
+        if (b.id === 'unassigned') return -1;
+        return b.count - a.count || a.label.localeCompare(b.label);
+      });
+  }, [isHigherAuthorityMode, isAuthorized, candidates, allUsers, user]);
+
   const records = useMemo(
     () =>
-      buildPratikProfileProgressRecords({
-        user,
-        candidates,
-        allUsers,
-        applications: effectiveApplications,
-        followUps,
-        resumeRequests,
-        interviews,
-        targetRequests,
-        dateRange: activeDateRange,
-      }),
+      isHigherAuthorityMode
+        ? buildHigherAuthorityProfileProgressRecords({
+            user,
+            candidates,
+            allUsers,
+            applications: effectiveApplications,
+            followUps,
+            resumeRequests,
+            interviews,
+            targetRequests,
+            dateRange: activeDateRange,
+            salesRepId: salesRepFilter,
+          })
+        : buildPratikProfileProgressRecords({
+            user,
+            candidates,
+            allUsers,
+            applications: effectiveApplications,
+            followUps,
+            resumeRequests,
+            interviews,
+            targetRequests,
+            dateRange: activeDateRange,
+          }),
     [
+      isHigherAuthorityMode,
       user,
       candidates,
       allUsers,
@@ -483,6 +544,7 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
       interviews,
       targetRequests,
       activeDateRange,
+      salesRepFilter,
     ]
   );
 
@@ -555,6 +617,7 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
           c.notes,
           c.remarks,
           r.stageLabel,
+          r.assignedTeam.sales,
           r.assignedTeam.cs,
           r.assignedTeam.marketingLeader,
           r.assignedTeam.recruiter,
@@ -629,10 +692,11 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
 
   useEffect(() => {
     setMobileVisibleCount(MOBILE_PAGE_SIZE);
-  }, [debouncedSearch, stageFilter, progressFilter, shiftFilter, sortBy, datePreset, anchorDate, customStart, customEnd]);
+  }, [debouncedSearch, salesRepFilter, stageFilter, progressFilter, shiftFilter, sortBy, datePreset, anchorDate, customStart, customEnd]);
 
   const hasActiveFilters =
     datePreset !== 'all' ||
+    salesRepFilter !== 'all' ||
     search.trim() !== '' ||
     stageFilter !== 'all' ||
     progressFilter !== 'all' ||
@@ -645,6 +709,7 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
     setAnchorDate(today);
     setCustomStart(today);
     setCustomEnd(today);
+    setSalesRepFilter('all');
     setSearch('');
     setStageFilter('all');
     setProgressFilter('all');
@@ -684,9 +749,9 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
 
   const kpiCards = [
     {
-      label: 'Total Assigned Profiles',
+      label: isHigherAuthorityMode ? 'Total Profiles' : 'Total Assigned Profiles',
       value: summary.total,
-      sub: 'Assigned to Pratik Shah',
+      sub: isHigherAuthorityMode ? 'Across team scope' : 'Assigned to Pratik Shah',
       icon: Users,
       color: 'text-accent-blue',
       bg: 'bg-accent-blue/10',
@@ -736,8 +801,8 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
   const paymentsHidden = isPaymentsRevenueDisabled();
   const proxyTerminologyHidden = isInterviewProxyTerminologyHidden();
 
-  // Exclusive guard: never render for any user other than Pratik Shah
-  if (!isPratikShahUser(user)) {
+  // Strict authorization guard: only higher-authority roles (or Pratik in legacy mode) may view
+  if (!isAuthorized) {
     return null;
   }
 
@@ -758,7 +823,9 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
                 Profile Progress Data List
               </h2>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-accent-blue/10 text-accent-blue border border-accent-blue/20">
-                Pratik Shah Assigned Only ({records.length})
+                {isHigherAuthorityMode
+                  ? `Team Oversight (${records.length})`
+                  : `Pratik Shah Assigned Only (${records.length})`}
               </span>
               {activeDateRange && (
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-accent-teal/10 text-accent-teal border border-accent-teal/25">
@@ -767,7 +834,11 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
               )}
             </div>
             <p className="text-xs sm:text-sm text-text-secondary mt-1">
-              {activeDateRange
+              {isHigherAuthorityMode
+                ? activeDateRange
+                  ? `Showing ${records.length} profile${records.length === 1 ? '' : 's'} with creation, updates, applications, follow-ups, or recruitment activity in ${activeDateRange.label}.`
+                  : `Overseeing ${records.length} candidate profiles across all team members' pipelines, onboarding milestones, applications, follow-ups, and discussions.`
+                : activeDateRange
                 ? `Showing ${records.length} Pratik Shah profile${records.length === 1 ? '' : 's'} with creation, updates, applications, follow-ups, or recruitment activity in ${activeDateRange.label}.`
                 : `Complete stage, onboarding milestone, application target, follow-up, and team progress details across all ${records.length} profiles assigned to Pratik Shah.`}
             </p>
@@ -912,7 +983,12 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
       </div>
 
       {/* Search, Filter & Sort Toolbar */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-bg-tertiary/30 p-3.5 rounded-2xl border border-border-primary">
+      <div
+        className={cn(
+          'grid grid-cols-1 sm:grid-cols-2 gap-3 bg-bg-tertiary/30 p-3.5 rounded-2xl border border-border-primary',
+          isHigherAuthorityMode ? 'lg:grid-cols-7' : 'lg:grid-cols-6'
+        )}
+      >
         <div className="relative lg:col-span-2">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
           <input
@@ -923,6 +999,22 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
             className="w-full bg-bg-secondary border border-border-primary rounded-xl pl-10 pr-4 py-2 text-xs text-text-primary focus:outline-none focus:border-accent-blue transition-colors"
           />
         </div>
+
+        {isHigherAuthorityMode && (
+          <select
+            value={salesRepFilter}
+            onChange={(e) => setSalesRepFilter(e.target.value)}
+            aria-label="Filter by Sales Owner"
+            className="w-full bg-bg-secondary border border-border-primary rounded-xl px-3 py-2 text-xs font-semibold text-text-primary focus:outline-none focus:border-accent-blue cursor-pointer"
+          >
+            <option value="all">All Team Members</option>
+            {salesRepOptions.map((rep) => (
+              <option key={rep.id} value={rep.id}>
+                {rep.label} ({rep.count})
+              </option>
+            ))}
+          </select>
+        )}
 
         <div className="relative">
           <Filter className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
@@ -1020,7 +1112,8 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
         <div className="px-4 py-3 bg-bg-secondary border-t border-border-primary flex items-center justify-between text-xs text-text-muted">
           <span>
             Showing <strong className="text-text-primary">{filteredRecords.length}</strong> of{' '}
-            <strong className="text-text-primary">{records.length}</strong> profiles assigned to Pratik Shah
+            <strong className="text-text-primary">{records.length}</strong>{' '}
+            {isHigherAuthorityMode ? 'profiles across team scope' : 'profiles assigned to Pratik Shah'}
           </span>
           <span className="text-[11px] font-semibold">
             Click "Progress Details" on any row to view full milestone & status breakdown
@@ -1316,7 +1409,7 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
                     <span className="text-[10px] font-bold text-text-muted uppercase block">Sales Owner</span>
-                    <span className="font-bold text-text-primary">Pratik Shah</span>
+                    <span className="font-bold text-text-primary">{selectedRecord.assignedTeam.sales}</span>
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-text-muted uppercase block">CS Representative</span>

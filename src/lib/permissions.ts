@@ -628,6 +628,18 @@ export function canReassignTeamProfiles(
   return false;
 }
 
+/**
+ * Checks whether a user can access the Profile Progress Data List sidebar menu and oversight view.
+ * Restricted strictly to higher-authority roles that manage and oversee all team members' data:
+ * Administrator, SysAdmin, Manager, and CS Head (jpc_cs).
+ * Lower-level roles and Aurrum-only accounts are strictly denied.
+ */
+export function canViewProfileProgressList(user: User | null | undefined): boolean {
+  if (!user || Boolean(user.deleted_at) || isAurrumRole(user.role)) return false;
+
+  return ['administrator', 'jpc_sysadmin', 'jpc_manager', 'jpc_cs'].includes(user.role);
+}
+
 
 
 

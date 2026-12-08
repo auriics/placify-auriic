@@ -292,6 +292,7 @@ test('3. buildPratikProfileProgressRecords returns [] for non-Pratik users and f
   assert.equal(rec.hasPendingTargetRequest, true);
   assert.equal(rec.hasPortalAccess, true);
   assert.deepEqual(rec.assignedTeam, {
+    sales: 'Pratik Shah',
     cs: 'Faiz Ahmadi',
     marketingLeader: 'Nikhil Sevak',
     recruiter: 'Vansh Patel',

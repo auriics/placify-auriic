@@ -15,6 +15,7 @@ import {
   isCompletedStageDisabled,
   isOfferStageDisabled,
 } from './featureFlags';
+import { canUserAccessCandidate, canViewProfileProgressList } from './permissions';
 import { getEasternDate } from './utils';
 
 export const PRATIK_SHAH_USER_ID = 'TT5LnBooArQdm58r7TNledXSyf42';
@@ -110,6 +111,7 @@ export interface ProfileProgressRecord {
   hasPendingTargetRequest: boolean;
   hasPortalAccess: boolean;
   assignedTeam: {
+    sales: string;
     cs: string;
     marketingLeader: string;
     recruiter: string;
@@ -129,6 +131,10 @@ export interface BuildPratikProfileProgressParams {
   targetRequests: TargetReductionRequest[];
   todayStr?: string;
   dateRange?: PratikDateRange | null;
+}
+
+export interface BuildHigherAuthorityProfileProgressParams extends BuildPratikProfileProgressParams {
+  salesRepId?: string;
 }
 
 /**
@@ -446,34 +452,27 @@ function resolveUserDisplayName(
 }
 
 /**
- * Builds the complete Profile Progress Data List exclusively for Pratik Shah's assigned candidates.
- * Returns an empty array for any other user as a defense-in-depth safeguard.
+ * Shared computation that builds Profile Progress records for an authorized subset of candidates.
  */
-export function buildPratikProfileProgressRecords(
+function computeProfileProgressRecords(
+  assignedCandidates: Candidate[],
   params: BuildPratikProfileProgressParams
 ): ProfileProgressRecord[] {
+  if (assignedCandidates.length === 0) {
+    return [];
+  }
+
   const {
-    user,
     todayStr = getEasternDate(),
     dateRange = null,
   } = params;
 
-  const candidates = Array.isArray(params.candidates) ? params.candidates : [];
   const allUsers = Array.isArray(params.allUsers) ? params.allUsers : [];
   const applications = Array.isArray(params.applications) ? params.applications : [];
   const followUps = Array.isArray(params.followUps) ? params.followUps : [];
   const resumeRequests = Array.isArray(params.resumeRequests) ? params.resumeRequests : [];
   const interviews = Array.isArray(params.interviews) ? params.interviews : [];
   const targetRequests = Array.isArray(params.targetRequests) ? params.targetRequests : [];
-
-  if (!isPratikShahUser(user)) {
-    return [];
-  }
-
-  const assignedCandidates = candidates.filter((c) => isProfileAssignedToPratikShah(c, user));
-  if (assignedCandidates.length === 0) {
-    return [];
-  }
 
   const assignedIds = new Set(assignedCandidates.map((c) => c.id));
 
@@ -701,6 +700,7 @@ export function buildPratikProfileProgressRecords(
       hasPendingTargetRequest: hasPendingTarget,
       hasPortalAccess: portalCandidateIds.has(candidate.id) || Boolean(candidate.temp_portal_password),
       assignedTeam: {
+        sales: resolveUserDisplayName(usersById, candidate.assigned_sales),
         cs: resolveUserDisplayName(usersById, candidate.assigned_cs),
         marketingLeader: resolveUserDisplayName(usersById, candidate.assigned_marketing_leader),
         recruiter: resolveUserDisplayName(usersById, candidate.assigned_recruiter),
@@ -719,4 +719,54 @@ export function buildPratikProfileProgressRecords(
     const timeB = parseTimestampMs(b.candidate.updated_at || b.candidate.created_at);
     return timeB - timeA;
   });
+}
+
+/**
+ * Builds the complete Profile Progress Data List exclusively for Pratik Shah's assigned candidates.
+ * Returns an empty array for any other user as a defense-in-depth safeguard.
+ */
+export function buildPratikProfileProgressRecords(
+  params: BuildPratikProfileProgressParams
+): ProfileProgressRecord[] {
+  if (!isPratikShahUser(params.user)) {
+    return [];
+  }
+
+  const candidates = Array.isArray(params.candidates) ? params.candidates : [];
+  const assignedCandidates = candidates.filter((c) => isProfileAssignedToPratikShah(c, params.user));
+  return computeProfileProgressRecords(assignedCandidates, params);
+}
+
+/**
+ * Builds the Profile Progress Data List across team members for higher-authority oversight
+ * (Administrator, SysAdmin, Manager, CS Head). Returns an empty array for lower-level users.
+ */
+export function buildHigherAuthorityProfileProgressRecords(
+  params: BuildHigherAuthorityProfileProgressParams
+): ProfileProgressRecord[] {
+  if (!canViewProfileProgressList(params.user)) {
+    return [];
+  }
+
+  const candidates = Array.isArray(params.candidates) ? params.candidates : [];
+  const allUsers = Array.isArray(params.allUsers) ? params.allUsers : [];
+  const salesFilter = params.salesRepId ? String(params.salesRepId).trim() : 'all';
+
+  const scopedCandidates = candidates.filter((c) => {
+    if (!c || Boolean(c.deleted_at) || c.crm_brand === 'aurrum') {
+      return false;
+    }
+    if (!canUserAccessCandidate(c, params.user || null, allUsers)) {
+      return false;
+    }
+    if (salesFilter && salesFilter !== 'all') {
+      if (salesFilter === 'unassigned') {
+        return !c.assigned_sales || String(c.assigned_sales).trim() === '';
+      }
+      return String(c.assigned_sales || '').trim() === salesFilter;
+    }
+    return true;
+  });
+
+  return computeProfileProgressRecords(scopedCandidates, params);
 }
