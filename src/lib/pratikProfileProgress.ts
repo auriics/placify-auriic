@@ -133,10 +133,6 @@ export interface BuildPratikProfileProgressParams {
   dateRange?: PratikDateRange | null;
 }
 
-export interface BuildHigherAuthorityProfileProgressParams extends BuildPratikProfileProgressParams {
-  salesRepId?: string;
-}
-
 /**
  * Safely parses ISO strings, epoch numbers, Date instances, or Firestore Timestamp-like
  * objects into epoch milliseconds (`0` when missing or invalid).
@@ -738,11 +734,12 @@ export function buildPratikProfileProgressRecords(
 }
 
 /**
- * Builds the Profile Progress Data List across team members for higher-authority oversight
- * (Administrator, SysAdmin, Manager, CS Head). Returns an empty array for lower-level users.
+ * Builds the Profile Progress Data List strictly for Pratik Shah's assigned profiles
+ * when viewed by authorized higher-authority roles (Administrator, SysAdmin, Manager, CS Head).
+ * Returns an empty array for lower-level users, and never includes profiles assigned to other reps.
  */
 export function buildHigherAuthorityProfileProgressRecords(
-  params: BuildHigherAuthorityProfileProgressParams
+  params: BuildPratikProfileProgressParams
 ): ProfileProgressRecord[] {
   if (!canViewProfileProgressList(params.user)) {
     return [];
@@ -750,22 +747,12 @@ export function buildHigherAuthorityProfileProgressRecords(
 
   const candidates = Array.isArray(params.candidates) ? params.candidates : [];
   const allUsers = Array.isArray(params.allUsers) ? params.allUsers : [];
-  const salesFilter = params.salesRepId ? String(params.salesRepId).trim() : 'all';
 
   const scopedCandidates = candidates.filter((c) => {
-    if (!c || Boolean(c.deleted_at) || c.crm_brand === 'aurrum') {
+    if (!isProfileAssignedToPratikShah(c)) {
       return false;
     }
-    if (!canUserAccessCandidate(c, params.user || null, allUsers)) {
-      return false;
-    }
-    if (salesFilter && salesFilter !== 'all') {
-      if (salesFilter === 'unassigned') {
-        return !c.assigned_sales || String(c.assigned_sales).trim() === '';
-      }
-      return String(c.assigned_sales || '').trim() === salesFilter;
-    }
-    return true;
+    return canUserAccessCandidate(c, params.user || null, allUsers);
   });
 
   return computeProfileProgressRecords(scopedCandidates, params);

@@ -147,7 +147,7 @@ test('canViewProfileProgressList denies lower-level roles, Aurrum roles, deleted
   assert.equal(canViewProfileProgressList(undefined), false);
 });
 
-test('buildHigherAuthorityProfileProgressRecords enforces authorization, sales rep filtering, CS shift scoping, and date filters', () => {
+test('buildHigherAuthorityProfileProgressRecords enforces authorization, restricts strictly to Pratik Shah profiles, CS shift scoping, and date filters', () => {
   const adminUser = makeUser({ id: 'admin-1', role: 'administrator', display_name: 'Admin' });
   const dayCsUser = makeUser({
     id: 'cs-day-1',
@@ -175,13 +175,21 @@ test('buildHigherAuthorityProfileProgressRecords enforces authorization, sales r
     created_at: '2026-12-01T12:00:00.000Z',
     updated_at: '2026-12-06T12:00:00.000Z',
   });
-  const candNehaNight = makeCandidate({
-    id: 'c-2',
-    full_name: 'Beta Candidate',
-    assigned_sales: 'sales-2',
+  const candPratikNightNov = makeCandidate({
+    id: 'c-1b',
+    full_name: 'Alpha Night Nov',
+    assigned_sales: PRATIK_SHAH_USER_ID,
     shift_preference: 'Night Shift',
     created_at: '2026-11-10T12:00:00.000Z',
     updated_at: '2026-11-15T12:00:00.000Z',
+  });
+  const candNehaOther = makeCandidate({
+    id: 'c-2',
+    full_name: 'Beta Candidate',
+    assigned_sales: 'sales-2',
+    shift_preference: 'Day Shift',
+    created_at: '2026-12-01T12:00:00.000Z',
+    updated_at: '2026-12-06T12:00:00.000Z',
   });
   const candUnassignedDay = makeCandidate({
     id: 'c-3',
@@ -191,18 +199,27 @@ test('buildHigherAuthorityProfileProgressRecords enforces authorization, sales r
     created_at: '2026-12-02T12:00:00.000Z',
     updated_at: '2026-12-07T12:00:00.000Z',
   });
-  const candDeleted = makeCandidate({
+  const candDeletedPratik = makeCandidate({
     id: 'c-del',
     full_name: 'Deleted Cand',
+    assigned_sales: PRATIK_SHAH_USER_ID,
     deleted_at: '2026-12-02T00:00:00.000Z',
   });
-  const candAurrum = makeCandidate({
+  const candAurrumPratik = makeCandidate({
     id: 'c-aur',
     full_name: 'Aurrum Cand',
+    assigned_sales: PRATIK_SHAH_USER_ID,
     crm_brand: 'aurrum',
   });
 
-  const candidates = [candPratikDay, candNehaNight, candUnassignedDay, candDeleted, candAurrum];
+  const candidates = [
+    candPratikDay,
+    candPratikNightNov,
+    candNehaOther,
+    candUnassignedDay,
+    candDeletedPratik,
+    candAurrumPratik,
+  ];
   const applications: Application[] = [
     {
       id: 'app-1',
@@ -213,6 +230,16 @@ test('buildHigherAuthorityProfileProgressRecords enforces authorization, sales r
       created_at: '2026-12-06T14:00:00.000Z',
       company_name: 'Acme',
       job_title: 'SWE',
+    },
+    {
+      id: 'app-other-rep',
+      candidate_id: 'c-2',
+      recruiter_id: 'rec-1',
+      job_link: 'https://example.com/jobs/2',
+      applied_at: '2026-12-06T14:00:00.000Z',
+      created_at: '2026-12-06T14:00:00.000Z',
+      company_name: 'OtherCo',
+      job_title: 'DE',
     },
   ];
   const followUps: FollowUp[] = [];
@@ -248,8 +275,8 @@ test('buildHigherAuthorityProfileProgressRecords enforces authorization, sales r
     []
   );
 
-  // Admin sees all active non-Aurrum, non-deleted profiles with resolved Sales Owner
-  const adminAll = buildHigherAuthorityProfileProgressRecords({
+  // Admin sees strictly Pratik Shah's active non-Aurrum, non-deleted profiles ONLY
+  const adminPratikOnly = buildHigherAuthorityProfileProgressRecords({
     user: adminUser,
     candidates,
     allUsers,
@@ -260,46 +287,15 @@ test('buildHigherAuthorityProfileProgressRecords enforces authorization, sales r
     targetRequests,
     todayStr: '2026-12-06',
   });
-  assert.equal(adminAll.length, 3);
-  const alphaRec = adminAll.find((r) => r.candidate.id === 'c-1');
+  assert.deepEqual(
+    adminPratikOnly.map((r) => r.candidate.id).sort(),
+    ['c-1', 'c-1b']
+  );
+  const alphaRec = adminPratikOnly.find((r) => r.candidate.id === 'c-1');
   assert.equal(alphaRec?.assignedTeam.sales, 'Pratik Shah');
   assert.equal(alphaRec?.todayApps, 1);
 
-  // Admin filtering by specific sales rep
-  const filteredPratik = buildHigherAuthorityProfileProgressRecords({
-    user: adminUser,
-    candidates,
-    allUsers,
-    applications,
-    followUps,
-    resumeRequests,
-    interviews,
-    targetRequests,
-    salesRepId: PRATIK_SHAH_USER_ID,
-  });
-  assert.deepEqual(
-    filteredPratik.map((r) => r.candidate.id),
-    ['c-1']
-  );
-
-  // Admin filtering by unassigned sales
-  const filteredUnassigned = buildHigherAuthorityProfileProgressRecords({
-    user: adminUser,
-    candidates,
-    allUsers,
-    applications,
-    followUps,
-    resumeRequests,
-    interviews,
-    targetRequests,
-    salesRepId: 'unassigned',
-  });
-  assert.deepEqual(
-    filteredUnassigned.map((r) => r.candidate.id),
-    ['c-3']
-  );
-
-  // Day-shift CS Head only sees Day Shift candidates (c-1 and c-3, NOT c-2 Night Shift)
+  // Day-shift CS Head only sees Pratik's Day Shift profile (c-1, excluding c-1b Night Shift & other reps)
   const dayCsRecords = buildHigherAuthorityProfileProgressRecords({
     user: dayCsUser,
     candidates,
@@ -311,11 +307,11 @@ test('buildHigherAuthorityProfileProgressRecords enforces authorization, sales r
     targetRequests,
   });
   assert.deepEqual(
-    dayCsRecords.map((r) => r.candidate.id).sort(),
-    ['c-1', 'c-3']
+    dayCsRecords.map((r) => r.candidate.id),
+    ['c-1']
   );
 
-  // Date range filter excludes November-only c-2 when filtering December daily
+  // Date range filter excludes November-only Pratik profile when filtering December
   const decRange = computePratikDateRange('monthly', '2026-12-06');
   const decRecords = buildHigherAuthorityProfileProgressRecords({
     user: adminUser,
@@ -329,6 +325,8 @@ test('buildHigherAuthorityProfileProgressRecords enforces authorization, sales r
     todayStr: '2026-12-06',
     dateRange: decRange,
   });
-  assert.equal(decRecords.some((r) => r.candidate.id === 'c-2'), false);
-  assert.equal(decRecords.some((r) => r.candidate.id === 'c-1'), true);
+  assert.deepEqual(
+    decRecords.map((r) => r.candidate.id),
+    ['c-1']
+  );
 });
