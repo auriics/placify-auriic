@@ -19,6 +19,7 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, signOut as secondarySignOut, updateProfile, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { RotateCw } from 'lucide-react';
 import { archiveDeletedUser } from '../utils/recruiterResolver';
+import { canViewTeamProfileDistribution, isProxyUser } from '../lib/permissions';
 
 const cleanUserForFirestore = (userObj: Record<string, any>): User => {
   const cleaned: Record<string, any> = {};
@@ -132,7 +133,7 @@ const ROLES: {
     icon: UserCheck,
     color: 'text-accent-blue',
     description: isInterviewProxyTerminologyHidden() ? 'Technical session specialist.' : 'Interview support proxy specialist for technical interview rounds.',
-    sidebarModules: isInterviewProxyTerminologyHidden() ? ['Dashboard', 'Candidate Discussion'] : ['Dashboard', 'Candidate Discussion', 'Proxy Support'],
+    sidebarModules: isInterviewProxyTerminologyHidden() ? ['Dashboard', 'Candidate Discussion', 'Team'] : ['Dashboard', 'Candidate Discussion', 'Proxy Support', 'Team'],
   },
   {
     value: 'jpc_candidate',
@@ -208,7 +209,27 @@ export const Team: React.FC = () => {
   });
 
   const [candidates, setCandidates] = useState<Candidate[]>([]);
-  const [activeTab, setActiveTab] = useState<'members' | 'roles' | 'marketing_profiles' | 'round_robin'>('members');
+  const isSpecialistOnly = Boolean(
+    user &&
+      isProxyUser(user) &&
+      ![
+        'administrator',
+        'jpc_sysadmin',
+        'jpc_manager',
+        'jpc_cs',
+        'jpc_compliance_person',
+        'jpc_marketing',
+      ].includes(user.role)
+  );
+  const [activeTab, setActiveTab] = useState<'members' | 'roles' | 'marketing_profiles' | 'round_robin'>(
+    isSpecialistOnly ? 'marketing_profiles' : 'members'
+  );
+
+  useEffect(() => {
+    if (isSpecialistOnly) {
+      setActiveTab('marketing_profiles');
+    }
+  }, [isSpecialistOnly]);
 
   useEffect(() => {
     if (!isAuthReady) return;
@@ -1169,19 +1190,21 @@ export const Team: React.FC = () => {
 
       {/* Tab Switcher */}
       <div className="flex border-b border-border-primary mb-8 gap-6 overflow-x-auto touch-scroll scrollbar-hide">
-        <button
-          onClick={() => setActiveTab('members')}
-          className={cn(
-            "pb-4 px-1 text-sm font-bold tracking-tight border-b-2 transition-all flex items-center gap-2 whitespace-nowrap",
-            activeTab === 'members'
-              ? "border-accent-blue text-accent-blue"
-              : "border-transparent text-text-secondary hover:text-text-primary"
-          )}
-        >
-          <Users className="w-4 h-4" />
-          <span>Team Members ({visibleTeam.length})</span>
-        </button>
-        {user?.role !== 'jpc_marketing' && (
+        {!isSpecialistOnly && (
+          <button
+            onClick={() => setActiveTab('members')}
+            className={cn(
+              "pb-4 px-1 text-sm font-bold tracking-tight border-b-2 transition-all flex items-center gap-2 whitespace-nowrap",
+              activeTab === 'members'
+                ? "border-accent-blue text-accent-blue"
+                : "border-transparent text-text-secondary hover:text-text-primary"
+            )}
+          >
+            <Users className="w-4 h-4" />
+            <span>Team Members ({visibleTeam.length})</span>
+          </button>
+        )}
+        {!isSpecialistOnly && user?.role !== 'jpc_marketing' && (
           <button
             onClick={() => setActiveTab('roles')}
             className={cn(
@@ -1198,7 +1221,7 @@ export const Team: React.FC = () => {
             </span>
           </button>
         )}
-        {user?.role !== 'jpc_marketing' && (
+        {!isSpecialistOnly && user?.role !== 'jpc_marketing' && (
           <button
             onClick={() => setActiveTab('round_robin')}
             className={cn(
@@ -1215,24 +1238,26 @@ export const Team: React.FC = () => {
             </span>
           </button>
         )}
-        <button
-          onClick={() => setActiveTab('marketing_profiles')}
-          className={cn(
-            "pb-4 px-1 text-sm font-bold tracking-tight border-b-2 transition-all flex items-center gap-2 whitespace-nowrap",
-            activeTab === 'marketing_profiles'
-              ? "border-accent-blue text-accent-blue"
-              : "border-transparent text-text-secondary hover:text-text-primary"
-          )}
-        >
-          <TrendingUp className="w-4 h-4" />
-          <span>Marketing Load Distribution</span>
-          <span className="px-1.5 py-0.5 bg-accent-blue/10 text-accent-blue rounded-md text-[10px] font-extrabold uppercase">
-            Live Stats
-          </span>
-        </button>
+        {canViewTeamProfileDistribution(user) && (
+          <button
+            onClick={() => setActiveTab('marketing_profiles')}
+            className={cn(
+              "pb-4 px-1 text-sm font-bold tracking-tight border-b-2 transition-all flex items-center gap-2 whitespace-nowrap",
+              activeTab === 'marketing_profiles'
+                ? "border-accent-blue text-accent-blue"
+                : "border-transparent text-text-secondary hover:text-text-primary"
+            )}
+          >
+            <TrendingUp className="w-4 h-4" />
+            <span>Marketing Load Distribution</span>
+            <span className="px-1.5 py-0.5 bg-accent-blue/10 text-accent-blue rounded-md text-[10px] font-extrabold uppercase">
+              Live Stats
+            </span>
+          </button>
+        )}
       </div>
 
-      {activeTab === 'members' ? (
+      {!isSpecialistOnly && activeTab === 'members' ? (
         /* Role Groups */
         <div className="space-y-10">
           {ROLES.map((role) => {
@@ -1443,7 +1468,7 @@ export const Team: React.FC = () => {
             );
           })}
         </div>
-      ) : activeTab === 'roles' ? (
+      ) : !isSpecialistOnly && activeTab === 'roles' ? (
         <div className="space-y-10">
           {/* Auriic CRM Roles Section */}
           <section className="space-y-4">
@@ -1528,12 +1553,12 @@ export const Team: React.FC = () => {
             </div>
           </section>
         </div>
-      ) : activeTab === 'round_robin' ? (
+      ) : !isSpecialistOnly && activeTab === 'round_robin' ? (
         <LeadRoundRobinDashboard
           allUsers={team}
           isAdminOrManager={user?.role === 'administrator' || user?.role === 'jpc_sysadmin' || user?.role === 'jpc_manager'}
         />
-      ) : (
+      ) : canViewTeamProfileDistribution(user) ? (
         <MarketingProfileDashboard
           team={team}
           candidates={candidates}
@@ -1542,7 +1567,7 @@ export const Team: React.FC = () => {
           }}
           currentUser={user}
         />
-      )}
+      ) : null}
 
       {/* Modal */}
       <Modal 

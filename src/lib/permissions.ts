@@ -1,4 +1,4 @@
-import { Candidate, User, ShiftPreference, ProfileHandlingAccess } from '../types';
+import { Candidate, User, ShiftPreference, ProfileHandlingAccess, isAurrumRole } from '../types';
 import { isAurrumRestrictedForUser } from './featureFlags';
 
 /**
@@ -577,6 +577,55 @@ export function canClearAllHolidays(user: User | null): boolean {
     'jpc_cs',
     'aurrum_admin'
   ].includes(user.role);
+}
+
+/**
+ * Checks whether a user can view the CRM Team -> Marketing Load Distribution section
+ * (recruiter-wise assigned profile names and counts under each Team Leader).
+ * Allowed: Team Leaders (jpc_marketing), Specialist/Proxy team members (isProxyUser),
+ * and Higher Authorities (Administrator, SysAdmin, Manager, CS Head, Compliance Person).
+ */
+export function canViewTeamProfileDistribution(user: User | null | undefined): boolean {
+  if (!user || Boolean(user.deleted_at) || isAurrumRole(user.role)) return false;
+
+  if (
+    [
+      'administrator',
+      'jpc_sysadmin',
+      'jpc_manager',
+      'jpc_cs',
+      'jpc_compliance_person',
+      'jpc_marketing',
+    ].includes(user.role)
+  ) {
+    return true;
+  }
+
+  return isProxyUser(user);
+}
+
+/**
+ * Checks whether a user can reassign profiles from a recruiter in Team Profile Distribution.
+ * Allowed: Higher Authorities (Administrator, SysAdmin, Manager, CS Head) and
+ * Marketing Leaders for recruiters inside their own cluster.
+ * Specialist/Proxy team members and Compliance Persons have view-only access.
+ */
+export function canReassignTeamProfiles(
+  user: User | null | undefined,
+  recruiter?: User | null
+): boolean {
+  if (!user || Boolean(user.deleted_at) || isAurrumRole(user.role)) return false;
+
+  if (['administrator', 'jpc_sysadmin', 'jpc_manager', 'jpc_cs'].includes(user.role)) {
+    return true;
+  }
+
+  if (user.role === 'jpc_marketing') {
+    if (!recruiter) return true;
+    return String(recruiter.leader_id || '') === String(user.id);
+  }
+
+  return false;
 }
 
 

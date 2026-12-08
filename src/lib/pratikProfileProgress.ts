@@ -21,6 +21,20 @@ export const PRATIK_SHAH_USER_ID = 'TT5LnBooArQdm58r7TNledXSyf42';
 export const PRATIK_SHAH_EMAIL = 'pratik.shah@auriic.co';
 export const PRATIK_SHAH_USERNAME = 'pratik.shah';
 
+export type PratikDateFilterPreset =
+  | 'all'
+  | 'daily'
+  | 'weekly'
+  | 'monthly'
+  | 'yearly'
+  | 'custom';
+
+export interface PratikDateRange {
+  startDate: string;
+  endDate: string;
+  label: string;
+}
+
 export interface OnboardingMilestoneDefinition {
   key: keyof CandidateFlags;
   label: string;
@@ -79,6 +93,8 @@ export interface ProfileProgressRecord {
   dailyTarget: number;
   todayApps: number;
   monthApps: number;
+  periodApps: number;
+  hasActivityInPeriod: boolean;
   dailyTargetPercent: number;
   pendingFollowUpsCount: number;
   overdueFollowUpsCount: number;
@@ -112,6 +128,7 @@ export interface BuildPratikProfileProgressParams {
   interviews: InterviewSupportRequest[];
   targetRequests: TargetReductionRequest[];
   todayStr?: string;
+  dateRange?: PratikDateRange | null;
 }
 
 /**
@@ -148,6 +165,195 @@ export function parseTimestampMs(val: unknown): number {
   }
   const ms = new Date(String(val)).getTime();
   return Number.isFinite(ms) ? ms : 0;
+}
+
+const EASTERN_YMD_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/New_York',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+const HUMAN_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+
+const MONTH_YEAR_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  month: 'long',
+  year: 'numeric',
+});
+
+/**
+ * Normalizes a date string, epoch number, Date, or Firestore Timestamp-like value
+ * into an Eastern-time `YYYY-MM-DD` string, or `null` when invalid/missing.
+ */
+export function toEasternDateString(val: unknown): string | null {
+  if (val === null || val === undefined || val === '') return null;
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      return trimmed;
+    }
+  }
+  const ms = parseTimestampMs(val);
+  if (!ms) return null;
+  try {
+    return EASTERN_YMD_FORMATTER.format(new Date(ms));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Checks whether a `YYYY-MM-DD` string falls inclusively inside an active date range.
+ */
+export function isDateInRange(
+  dateStr: string | null | undefined,
+  range: PratikDateRange | null | undefined
+): boolean {
+  if (!range) return true;
+  if (!dateStr) return false;
+  return dateStr >= range.startDate && dateStr <= range.endDate;
+}
+
+function parseValidYmd(raw: string | undefined, fallback: string): string {
+  const candidate = (raw || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(candidate)) {
+    const [y, m, d] = candidate.split('-').map(Number);
+    const probe = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+    if (
+      probe.getUTCFullYear() === y &&
+      probe.getUTCMonth() === m - 1 &&
+      probe.getUTCDate() === d
+    ) {
+      return candidate;
+    }
+  }
+  return fallback;
+}
+
+function formatUtcYmd(d: Date): string {
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatHumanYmd(ymd: string): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return HUMAN_DATE_FORMATTER.format(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)));
+}
+
+/**
+ * Computes an inclusive Eastern-timezone date range (`YYYY-MM-DD`) and display label
+ * for Daily, Weekly (Mon–Sun), Monthly, Yearly, or Custom filters. Returns `null` for `all`.
+ */
+export function computePratikDateRange(
+  preset: PratikDateFilterPreset,
+  anchorDate: string,
+  customStart?: string,
+  customEnd?: string
+): PratikDateRange | null {
+  if (preset === 'all') return null;
+
+  const fallback = getEasternDate();
+  const anchor = parseValidYmd(anchorDate, fallback);
+  const [year, month, day] = anchor.split('-').map(Number);
+
+  if (preset === 'daily') {
+    return {
+      startDate: anchor,
+      endDate: anchor,
+      label: formatHumanYmd(anchor),
+    };
+  }
+
+  if (preset === 'weekly') {
+    const anchorUtc = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+    const mondayOffset = (anchorUtc.getUTCDay() + 6) % 7; // Mon=0 ... Sun=6
+    const startUtc = new Date(anchorUtc);
+    startUtc.setUTCDate(startUtc.getUTCDate() - mondayOffset);
+    const endUtc = new Date(startUtc);
+    endUtc.setUTCDate(endUtc.getUTCDate() + 6);
+    const startDate = formatUtcYmd(startUtc);
+    const endDate = formatUtcYmd(endUtc);
+    return {
+      startDate,
+      endDate,
+      label: `${formatHumanYmd(startDate)} – ${formatHumanYmd(endDate)}`,
+    };
+  }
+
+  if (preset === 'monthly') {
+    const monthStr = String(month).padStart(2, '0');
+    const lastDay = new Date(Date.UTC(year, month, 0, 12, 0, 0)).getUTCDate();
+    const startDate = `${year}-${monthStr}-01`;
+    const endDate = `${year}-${monthStr}-${String(lastDay).padStart(2, '0')}`;
+    const label = MONTH_YEAR_FORMATTER.format(new Date(Date.UTC(year, month - 1, 1, 12, 0, 0)));
+    return { startDate, endDate, label };
+  }
+
+  if (preset === 'yearly') {
+    return {
+      startDate: `${year}-01-01`,
+      endDate: `${year}-12-31`,
+      label: `Year ${year}`,
+    };
+  }
+
+  // Custom date range (auto-orders if start > end)
+  const rawStart = parseValidYmd(customStart, anchor);
+  const rawEnd = parseValidYmd(customEnd, rawStart);
+  const [startDate, endDate] = rawStart <= rawEnd ? [rawStart, rawEnd] : [rawEnd, rawStart];
+  return {
+    startDate,
+    endDate,
+    label: startDate === endDate ? formatHumanYmd(startDate) : `${formatHumanYmd(startDate)} – ${formatHumanYmd(endDate)}`,
+  };
+}
+
+/**
+ * Navigates the calendar anchor date forward or backward by one Daily/Weekly/Monthly/Yearly unit.
+ */
+export function shiftAnchorDate(
+  preset: PratikDateFilterPreset,
+  anchorDate: string,
+  direction: -1 | 1
+): string {
+  const anchor = parseValidYmd(anchorDate, getEasternDate());
+  const [year, month, day] = anchor.split('-').map(Number);
+
+  if (preset === 'daily') {
+    const d = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+    d.setUTCDate(d.getUTCDate() + direction);
+    return formatUtcYmd(d);
+  }
+
+  if (preset === 'weekly') {
+    const d = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+    d.setUTCDate(d.getUTCDate() + 7 * direction);
+    return formatUtcYmd(d);
+  }
+
+  if (preset === 'monthly') {
+    const targetMonthIndex = month - 1 + direction;
+    const targetYear = year + Math.floor(targetMonthIndex / 12);
+    const normalizedMonth = ((targetMonthIndex % 12) + 12) % 12;
+    const maxDay = new Date(Date.UTC(targetYear, normalizedMonth + 1, 0, 12, 0, 0)).getUTCDate();
+    return formatUtcYmd(new Date(Date.UTC(targetYear, normalizedMonth, Math.min(day, maxDay), 12, 0, 0)));
+  }
+
+  if (preset === 'yearly') {
+    const targetYear = year + direction;
+    const maxDay = new Date(Date.UTC(targetYear, month, 0, 12, 0, 0)).getUTCDate();
+    return formatUtcYmd(new Date(Date.UTC(targetYear, month - 1, Math.min(day, maxDay), 12, 0, 0)));
+  }
+
+  return anchor;
 }
 
 /**
@@ -249,6 +455,7 @@ export function buildPratikProfileProgressRecords(
   const {
     user,
     todayStr = getEasternDate(),
+    dateRange = null,
   } = params;
 
   const candidates = Array.isArray(params.candidates) ? params.candidates : [];
@@ -284,16 +491,20 @@ export function buildPratikProfileProgressRecords(
   }
 
   // Pre-index applications in O(A)
-  const appStatsByCandidate = new Map<string, { today: number; month: number }>();
+  const appStatsByCandidate = new Map<string, { today: number; month: number; period: number }>();
   for (let i = 0; i < applications.length; i++) {
     const app = applications[i];
     if (!app.candidate_id || !assignedIds.has(app.candidate_id) || (app as any).crm_brand === 'aurrum') {
       continue;
     }
-    const bucket = appStatsByCandidate.get(app.candidate_id) || { today: 0, month: 0 };
+    const bucket = appStatsByCandidate.get(app.candidate_id) || { today: 0, month: 0, period: 0 };
+    const appliedDate = toEasternDateString(app.applied_at || app.created_at);
     bucket.month += 1;
-    if (app.applied_at === todayStr) {
+    if (appliedDate === todayStr) {
       bucket.today += 1;
+    }
+    if (dateRange && isDateInRange(appliedDate, dateRange)) {
+      bucket.period += 1;
     }
     appStatsByCandidate.set(app.candidate_id, bucket);
   }
@@ -301,32 +512,44 @@ export function buildPratikProfileProgressRecords(
   // Pre-index follow-ups in O(F)
   const followUpByCandidate = new Map<
     string,
-    { pending: number; overdue: number; nextFollowUp: { date: string; note: string } | null }
+    { pending: number; overdue: number; hasAnyInPeriod: boolean; nextFollowUp: { date: string; note: string } | null }
   >();
   for (let i = 0; i < followUps.length; i++) {
     const f = followUps[i];
-    if (!f.candidate_id || !assignedIds.has(f.candidate_id) || f.done) {
+    if (!f.candidate_id || !assignedIds.has(f.candidate_id)) {
       continue;
     }
+    const fDate = typeof f.followup_date === 'string' ? f.followup_date.trim() : '';
+    const fEventDate = fDate || toEasternDateString(f.created_at);
+    const inPeriod = isDateInRange(fEventDate, dateRange);
+
     const bucket = followUpByCandidate.get(f.candidate_id) || {
       pending: 0,
       overdue: 0,
+      hasAnyInPeriod: false,
       nextFollowUp: null,
     };
-    bucket.pending += 1;
-    const fDate = typeof f.followup_date === 'string' ? f.followup_date.trim() : '';
-    if (fDate.length > 0 && fDate <= todayStr) {
-      bucket.overdue += 1;
+
+    if (inPeriod) {
+      bucket.hasAnyInPeriod = true;
     }
-    if (
-      fDate.length > 0 &&
-      (!bucket.nextFollowUp || fDate < bucket.nextFollowUp.date)
-    ) {
-      bucket.nextFollowUp = {
-        date: fDate,
-        note: f.note || '',
-      };
+
+    if (!f.done && (!dateRange || inPeriod)) {
+      bucket.pending += 1;
+      if (fDate.length > 0 && fDate <= todayStr) {
+        bucket.overdue += 1;
+      }
+      if (
+        fDate.length > 0 &&
+        (!bucket.nextFollowUp || fDate < bucket.nextFollowUp.date)
+      ) {
+        bucket.nextFollowUp = {
+          date: fDate,
+          note: f.note || '',
+        };
+      }
     }
+
     followUpByCandidate.set(f.candidate_id, bucket);
   }
 
@@ -335,6 +558,9 @@ export function buildPratikProfileProgressRecords(
   for (let i = 0; i < resumeRequests.length; i++) {
     const req = resumeRequests[i];
     if (!req.candidate_id || !assignedIds.has(req.candidate_id)) {
+      continue;
+    }
+    if (dateRange && !isDateInRange(toEasternDateString(req.updated_at || req.created_at), dateRange)) {
       continue;
     }
     const bucket = resumeByCandidate.get(req.candidate_id) || { pending: 0, total: 0 };
@@ -353,6 +579,9 @@ export function buildPratikProfileProgressRecords(
   for (let i = 0; i < interviews.length; i++) {
     const req = interviews[i];
     if (!req.candidate_id || !assignedIds.has(req.candidate_id) || req.crm_brand === 'aurrum') {
+      continue;
+    }
+    if (dateRange && !isDateInRange(toEasternDateString(req.updated_at || req.created_at), dateRange)) {
       continue;
     }
     const bucket = discussionsByCandidate.get(req.candidate_id) || {
@@ -376,7 +605,9 @@ export function buildPratikProfileProgressRecords(
   for (let i = 0; i < targetRequests.length; i++) {
     const req = targetRequests[i];
     if (req.candidate_id && req.status === 'pending' && assignedIds.has(req.candidate_id)) {
-      pendingTargetCandidateIds.add(req.candidate_id);
+      if (!dateRange || isDateInRange(toEasternDateString(req.updated_at || req.created_at), dateRange)) {
+        pendingTargetCandidateIds.add(req.candidate_id);
+      }
     }
   }
 
@@ -403,16 +634,29 @@ export function buildPratikProfileProgressRecords(
     const customTarget =
       Number.isFinite(rawCustomTarget) && rawCustomTarget > 0 ? rawCustomTarget : 40;
     const dailyTarget = profilesCount * customTarget;
-    const appStat = appStatsByCandidate.get(candidate.id) || { today: 0, month: 0 };
+    const appStat = appStatsByCandidate.get(candidate.id) || { today: 0, month: 0, period: 0 };
     const dailyTargetPercent = dailyTarget > 0 ? Math.min(100, Math.round((appStat.today / dailyTarget) * 100)) : 0;
 
     const followStat = followUpByCandidate.get(candidate.id) || {
       pending: 0,
       overdue: 0,
+      hasAnyInPeriod: false,
       nextFollowUp: null,
     };
     const resumeStat = resumeByCandidate.get(candidate.id) || { pending: 0, total: 0 };
     const discussionStat = discussionsByCandidate.get(candidate.id);
+    const hasPendingTarget = pendingTargetCandidateIds.has(candidate.id);
+
+    const periodApps = dateRange ? appStat.period : appStat.month;
+    const hasActivityInPeriod =
+      !dateRange ||
+      isDateInRange(toEasternDateString(candidate.created_at), dateRange) ||
+      isDateInRange(toEasternDateString(candidate.updated_at), dateRange) ||
+      periodApps > 0 ||
+      followStat.hasAnyInPeriod ||
+      resumeStat.total > 0 ||
+      (discussionStat?.count || 0) > 0 ||
+      hasPendingTarget;
 
     const resumeVersionsCount = Array.isArray(candidate.resume_versions)
       ? candidate.resume_versions.length
@@ -440,6 +684,8 @@ export function buildPratikProfileProgressRecords(
       dailyTarget,
       todayApps: appStat.today,
       monthApps: appStat.month,
+      periodApps,
+      hasActivityInPeriod,
       dailyTargetPercent,
       pendingFollowUpsCount: followStat.pending,
       overdueFollowUpsCount: followStat.overdue,
@@ -452,7 +698,7 @@ export function buildPratikProfileProgressRecords(
       discussionsCount: discussionStat?.count || 0,
       latestDiscussionStatus: discussionStat?.latestStatus || null,
       latestDiscussionCompany: discussionStat?.latestCompany || null,
-      hasPendingTargetRequest: pendingTargetCandidateIds.has(candidate.id),
+      hasPendingTargetRequest: hasPendingTarget,
       hasPortalAccess: portalCandidateIds.has(candidate.id) || Boolean(candidate.temp_portal_password),
       assignedTeam: {
         cs: resolveUserDisplayName(usersById, candidate.assigned_cs),
@@ -464,7 +710,11 @@ export function buildPratikProfileProgressRecords(
     };
   });
 
-  return records.sort((a, b) => {
+  const visibleRecords = dateRange
+    ? records.filter((r) => r.hasActivityInPeriod)
+    : records;
+
+  return visibleRecords.sort((a, b) => {
     const timeA = parseTimestampMs(a.candidate.updated_at || a.candidate.created_at);
     const timeB = parseTimestampMs(b.candidate.updated_at || b.candidate.created_at);
     return timeB - timeA;

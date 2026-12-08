@@ -1,14 +1,16 @@
-import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { List } from 'react-window';
 import {
   Activity,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Eye,
   Filter,
   Layers,
+  Loader2,
   Mail,
   MapPin,
   MessageSquare,
@@ -21,6 +23,8 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '../firebase';
 import {
   Application,
   Candidate,
@@ -30,7 +34,7 @@ import {
   TargetReductionRequest,
   User,
 } from '../types';
-import { cn } from '../lib/utils';
+import { cn, getEasternDate } from '../lib/utils';
 import { useDebounce } from '../lib/hooks';
 import {
   isInterviewProxyTerminologyHidden,
@@ -38,12 +42,15 @@ import {
 } from '../lib/featureFlags';
 import {
   ONBOARDING_MILESTONES,
+  PratikDateFilterPreset,
   ProfileProgressRecord,
   STAGE_ORDER,
   buildPratikProfileProgressRecords,
+  computePratikDateRange,
   getDisplayStageInfo,
   isPratikShahUser,
   parseTimestampMs,
+  shiftAnchorDate,
 } from '../lib/pratikProfileProgress';
 import { Modal } from './Modal';
 import { FreeTrialBadge } from './FreeTrialBadge';
@@ -78,9 +85,19 @@ type SortOptionType =
 
 type RowExtraProps = {
   items: ProfileProgressRecord[];
+  hasDateFilter: boolean;
   onOpenDetails: (record: ProfileProgressRecord) => void;
   onSelectCandidate: (candidate: Candidate) => void;
 };
+
+const DATE_PRESETS: { id: PratikDateFilterPreset; label: string }[] = [
+  { id: 'all', label: 'All Time' },
+  { id: 'daily', label: 'Daily' },
+  { id: 'weekly', label: 'Weekly' },
+  { id: 'monthly', label: 'Monthly' },
+  { id: 'yearly', label: 'Yearly' },
+  { id: 'custom', label: 'Custom Range' },
+];
 
 const MOBILE_PAGE_SIZE = 100;
 
@@ -109,6 +126,7 @@ const ProfileProgressRow = React.memo(
     index,
     style,
     items,
+    hasDateFilter,
     onOpenDetails,
     onSelectCandidate,
   }: {
@@ -257,7 +275,9 @@ const ProfileProgressRow = React.memo(
               Today: {record.todayApps}/{record.dailyTarget}
             </span>
             <span className="text-text-muted">·</span>
-            <span className="text-text-secondary">Mo: {record.monthApps}</span>
+            <span className="text-text-secondary">
+              {hasDateFilter ? `Period: ${record.periodApps}` : `Mo: ${record.monthApps}`}
+            </span>
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
             {record.pendingFollowUpsCount > 0 && (
@@ -280,7 +300,14 @@ const ProfileProgressRow = React.memo(
             )}
             {record.discussionsCount > 0 && (
               <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-accent-purple/10 text-accent-purple border border-accent-purple/25">
-                {record.discussionsCount} {isInterviewProxyTerminologyHidden() ? 'Disc' : 'Int'}
+                {record.discussionsCount}{' '}
+                {isInterviewProxyTerminologyHidden()
+                  ? record.discussionsCount === 1
+                    ? 'Discussion'
+                    : 'Discussions'
+                  : record.discussionsCount === 1
+                  ? 'Interview'
+                  : 'Interviews'}
               </span>
             )}
             {record.pendingFollowUpsCount === 0 &&
@@ -359,27 +386,103 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
   const [mobileVisibleCount, setMobileVisibleCount] = useState(MOBILE_PAGE_SIZE);
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
 
+  // Date filter & calendar picker state (defaults to All Time to preserve existing view)
+  const [datePreset, setDatePreset] = useState<PratikDateFilterPreset>('all');
+  const [anchorDate, setAnchorDate] = useState<string>(() => getEasternDate());
+  const [customStart, setCustomStart] = useState<string>(() => getEasternDate());
+  const [customEnd, setCustomEnd] = useState<string>(() => getEasternDate());
+  const [historicalApps, setHistoricalApps] = useState<Application[] | null>(null);
+  const [isLoadingRangeApps, setIsLoadingRangeApps] = useState(false);
+  const historicalAppsCacheRef = useRef<Map<string, Application[]>>(new Map());
+
+  const activeDateRange = useMemo(
+    () => computePratikDateRange(datePreset, anchorDate, customStart, customEnd),
+    [datePreset, anchorDate, customStart, customEnd]
+  );
+
+  // On-demand bounded Firestore query when a date range extends earlier than current month
+  useEffect(() => {
+    if (!isPratikShahUser(user) || !activeDateRange) {
+      setHistoricalApps(null);
+      setIsLoadingRangeApps(false);
+      return;
+    }
+
+    const startOfCurrentMonth = `${getEasternDate().slice(0, 7)}-01`;
+    if (activeDateRange.startDate >= startOfCurrentMonth) {
+      setHistoricalApps(null);
+      setIsLoadingRangeApps(false);
+      return;
+    }
+
+    const cacheKey = `${activeDateRange.startDate}_${activeDateRange.endDate}`;
+    const cached = historicalAppsCacheRef.current.get(cacheKey);
+    if (cached) {
+      setHistoricalApps(cached);
+      setIsLoadingRangeApps(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoadingRangeApps(true);
+
+    const appsQuery = query(
+      collection(db, 'jpc_applications'),
+      where('applied_at', '>=', activeDateRange.startDate),
+      where('applied_at', '<=', activeDateRange.endDate)
+    );
+
+    getDocs(appsQuery)
+      .then((snap) => {
+        if (cancelled) return;
+        const rows = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<Application, 'id'>) }))
+          .filter((a) => a.crm_brand !== 'aurrum');
+        historicalAppsCacheRef.current.set(cacheKey, rows);
+        setHistoricalApps(rows);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.warn('[PratikProfileProgressList] Could not fetch historical applications:', err);
+          setHistoricalApps(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingRangeApps(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, activeDateRange]);
+
+  const effectiveApplications = historicalApps ?? applications;
+
   const records = useMemo(
     () =>
       buildPratikProfileProgressRecords({
         user,
         candidates,
         allUsers,
-        applications,
+        applications: effectiveApplications,
         followUps,
         resumeRequests,
         interviews,
         targetRequests,
+        dateRange: activeDateRange,
       }),
     [
       user,
       candidates,
       allUsers,
-      applications,
+      effectiveApplications,
       followUps,
       resumeRequests,
       interviews,
       targetRequests,
+      activeDateRange,
     ]
   );
 
@@ -390,9 +493,11 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
     let withPendingFollowUps = 0;
     let overdueFollowUps = 0;
     let closedOrInactive = 0;
+    let totalPeriodApps = 0;
 
     for (let i = 0; i < records.length; i++) {
       const r = records[i];
+      totalPeriodApps += r.periodApps;
       if (r.lifecycleCategory === 'inactive' || r.lifecycleCategory === 'backout') {
         closedOrInactive += 1;
       } else {
@@ -418,6 +523,7 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
       withPendingFollowUps,
       overdueFollowUps,
       closedOrInactive,
+      totalPeriodApps,
     };
   }, [records]);
 
@@ -505,6 +611,7 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
       }
       if (sortBy === 'apps_desc') {
         return (
+          b.periodApps - a.periodApps ||
           b.monthApps - a.monthApps ||
           b.todayApps - a.todayApps
         );
@@ -522,9 +629,10 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
 
   useEffect(() => {
     setMobileVisibleCount(MOBILE_PAGE_SIZE);
-  }, [debouncedSearch, stageFilter, progressFilter, shiftFilter, sortBy]);
+  }, [debouncedSearch, stageFilter, progressFilter, shiftFilter, sortBy, datePreset, anchorDate, customStart, customEnd]);
 
   const hasActiveFilters =
+    datePreset !== 'all' ||
     search.trim() !== '' ||
     stageFilter !== 'all' ||
     progressFilter !== 'all' ||
@@ -532,6 +640,11 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
     sortBy !== 'updated_desc';
 
   const resetFilters = useCallback(() => {
+    const today = getEasternDate();
+    setDatePreset('all');
+    setAnchorDate(today);
+    setCustomStart(today);
+    setCustomEnd(today);
     setSearch('');
     setStageFilter('all');
     setProgressFilter('all');
@@ -551,10 +664,11 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
   const rowData = useMemo<RowExtraProps>(
     () => ({
       items: filteredRecords,
+      hasDateFilter: Boolean(activeDateRange),
       onOpenDetails: handleOpenDetails,
       onSelectCandidate,
     }),
-    [filteredRecords, handleOpenDetails, onSelectCandidate]
+    [filteredRecords, activeDateRange, handleOpenDetails, onSelectCandidate]
   );
 
   const stageFilterOptions = useMemo(() => {
@@ -646,9 +760,16 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-accent-blue/10 text-accent-blue border border-accent-blue/20">
                 Pratik Shah Assigned Only ({records.length})
               </span>
+              {activeDateRange && (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-accent-teal/10 text-accent-teal border border-accent-teal/25">
+                  {DATE_PRESETS.find((p) => p.id === datePreset)?.label}: {activeDateRange.label}
+                </span>
+              )}
             </div>
             <p className="text-xs sm:text-sm text-text-secondary mt-1">
-              Complete stage, onboarding milestone, application target, follow-up, and team progress details across all {records.length} profiles assigned to Pratik Shah.
+              {activeDateRange
+                ? `Showing ${records.length} Pratik Shah profile${records.length === 1 ? '' : 's'} with creation, updates, applications, follow-ups, or recruitment activity in ${activeDateRange.label}.`
+                : `Complete stage, onboarding milestone, application target, follow-up, and team progress details across all ${records.length} profiles assigned to Pratik Shah.`}
             </p>
           </div>
         </div>
@@ -662,6 +783,108 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
             <RotateCcw className="w-3.5 h-3.5" />
             Reset Filters
           </button>
+        )}
+      </div>
+
+      {/* Date Filter & Calendar Date Picker Bar */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-bg-tertiary/30 p-3.5 rounded-2xl border border-border-primary">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {DATE_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => setDatePreset(preset.id)}
+              className={cn(
+                'px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border',
+                datePreset === preset.id
+                  ? 'bg-accent-blue text-white border-accent-blue shadow-sm'
+                  : 'bg-bg-secondary text-text-secondary border-border-primary hover:text-text-primary hover:border-accent-blue/40'
+              )}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
+        {datePreset !== 'all' && (
+          <div className="flex flex-wrap items-center gap-2">
+            {datePreset !== 'custom' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setAnchorDate((prev) => shiftAnchorDate(datePreset, prev, -1))}
+                  className="p-2 bg-bg-secondary hover:bg-bg-tertiary border border-border-primary rounded-xl text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                  title="Previous period"
+                  aria-label="Previous period"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <div className="relative flex items-center bg-bg-secondary border border-border-primary rounded-xl px-3 py-1.5 gap-2">
+                  <Calendar className="w-3.5 h-3.5 text-accent-blue shrink-0" />
+                  <input
+                    type="date"
+                    value={anchorDate}
+                    onChange={(e) => e.target.value && setAnchorDate(e.target.value)}
+                    aria-label="Select reference calendar date"
+                    className="bg-transparent text-xs font-bold text-text-primary focus:outline-none cursor-pointer"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAnchorDate((prev) => shiftAnchorDate(datePreset, prev, 1))}
+                  className="p-2 bg-bg-secondary hover:bg-bg-tertiary border border-border-primary rounded-xl text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                  title="Next period"
+                  aria-label="Next period"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAnchorDate(getEasternDate())}
+                  className="px-2.5 py-1.5 bg-bg-secondary hover:bg-accent-blue/10 border border-border-primary hover:border-accent-blue/40 rounded-xl text-[11px] font-bold text-accent-blue transition-colors cursor-pointer"
+                >
+                  Today
+                </button>
+              </>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-1.5 bg-bg-secondary border border-border-primary rounded-xl px-3 py-1.5 text-xs">
+                  <span className="text-[10px] font-black uppercase text-text-muted">From</span>
+                  <input
+                    type="date"
+                    value={customStart}
+                    onChange={(e) => e.target.value && setCustomStart(e.target.value)}
+                    aria-label="Custom start date"
+                    className="bg-transparent text-xs font-bold text-text-primary focus:outline-none cursor-pointer"
+                  />
+                </label>
+                <label className="flex items-center gap-1.5 bg-bg-secondary border border-border-primary rounded-xl px-3 py-1.5 text-xs">
+                  <span className="text-[10px] font-black uppercase text-text-muted">To</span>
+                  <input
+                    type="date"
+                    value={customEnd}
+                    onChange={(e) => e.target.value && setCustomEnd(e.target.value)}
+                    aria-label="Custom end date"
+                    className="bg-transparent text-xs font-bold text-text-primary focus:outline-none cursor-pointer"
+                  />
+                </label>
+              </div>
+            )}
+
+            {activeDateRange && (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-bg-secondary border border-border-primary text-[11px]">
+                {isLoadingRangeApps ? (
+                  <Loader2 className="w-3.5 h-3.5 text-accent-blue animate-spin shrink-0" />
+                ) : (
+                  <span className="font-bold text-text-primary">{activeDateRange.label}</span>
+                )}
+                <span className="text-text-muted">·</span>
+                <span className="font-bold text-accent-teal">
+                  Period Apps: {summary.totalPeriodApps}
+                </span>
+              </div>
+            )}
+          </div>
         )}
       </div>
 
@@ -752,7 +975,9 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
           <option value="updated_desc">Sort: Recently Updated</option>
           <option value="created_desc">Sort: Newest Created</option>
           <option value="progress_desc">Sort: Highest Progress %</option>
-          <option value="apps_desc">Sort: Most Monthly Apps</option>
+          <option value="apps_desc">
+            {activeDateRange ? 'Sort: Most Period Apps' : 'Sort: Most Monthly Apps'}
+          </option>
           <option value="name_asc">Sort: Name (A–Z)</option>
         </select>
       </div>
@@ -855,9 +1080,12 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
 
               <div className="grid grid-cols-2 gap-2 text-[11px] bg-bg-secondary/70 p-2.5 rounded-xl border border-border-primary/60">
                 <div className="truncate">
-                  <span className="text-[9px] font-bold text-text-muted uppercase block">Apps (Today / Mo)</span>
+                  <span className="text-[9px] font-bold text-text-muted uppercase block">
+                    {activeDateRange ? 'Apps (Today / Period)' : 'Apps (Today / Mo)'}
+                  </span>
                   <span className="font-bold text-text-primary">
-                    {record.todayApps}/{record.dailyTarget} · {record.monthApps} mo
+                    {record.todayApps}/{record.dailyTarget} ·{' '}
+                    {activeDateRange ? `${record.periodApps} period` : `${record.monthApps} mo`}
                   </span>
                 </div>
                 <div className="truncate">
@@ -1126,8 +1354,12 @@ export const PratikProfileProgressList: React.FC<PratikProfileProgressListProps>
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-bold text-text-muted uppercase block">This Month Apps</span>
-                    <span className="font-bold text-text-primary">{selectedRecord.monthApps}</span>
+                    <span className="text-[10px] font-bold text-text-muted uppercase block">
+                      {activeDateRange ? `Period Apps (${activeDateRange.label})` : 'This Month Apps'}
+                    </span>
+                    <span className="font-bold text-text-primary">
+                      {activeDateRange ? selectedRecord.periodApps : selectedRecord.monthApps}
+                    </span>
                   </div>
                   <div>
                     <span className="text-[10px] font-bold text-text-muted uppercase block">Profiles / Target Req</span>

@@ -12,7 +12,7 @@ import { ToastProvider } from './contexts/ToastContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Sidebar } from './components/Sidebar';
 import { isProxyUser } from './services/interviewService';
-import { canViewHolidayCalendar } from './lib/permissions';
+import { canViewHolidayCalendar, canViewTeamProfileDistribution } from './lib/permissions';
 import { isAurrumRole } from './types';
 import { AddCandidateModal } from './components/AddCandidateModal';
 import { NotificationList } from './components/NotificationList';
@@ -247,7 +247,7 @@ const AppContent: React.FC = () => {
         if (user?.role !== 'administrator' && user?.role !== 'jpc_sysadmin' && user?.role !== 'jpc_manager' && user?.role !== 'jpc_lead_gen' && user?.role !== 'jpc_sales') return <Dashboard />;
         return <NotEligible />;
       case '#team': 
-        if (user?.role !== 'administrator' && user?.role !== 'jpc_sysadmin' && user?.role !== 'jpc_manager' && user?.role !== 'jpc_marketing' && user?.role !== 'jpc_cs') return <Dashboard />;
+        if (!canViewTeamProfileDistribution(user)) return <Dashboard />;
         return <Team />;
       case '#receipt': 
         if (isPaymentsRevenueDisabled()) return <Dashboard />;

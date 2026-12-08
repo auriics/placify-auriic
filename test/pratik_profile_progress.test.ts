@@ -5,10 +5,14 @@ import {
   PRATIK_SHAH_USER_ID,
   PRATIK_SHAH_USERNAME,
   buildPratikProfileProgressRecords,
+  computePratikDateRange,
   getDisplayStageInfo,
+  isDateInRange,
   isPratikShahUser,
   isProfileAssignedToPratikShah,
   parseTimestampMs,
+  shiftAnchorDate,
+  toEasternDateString,
 } from '../src/lib/pratikProfileProgress';
 import {
   Application,
@@ -358,4 +362,152 @@ test('5. Live CRM runtime edge cases: missing flags, Firestore Timestamps, inval
   assert.equal(legacyRec.pendingFollowUpsCount, 1);
   assert.equal(legacyRec.overdueFollowUpsCount, 0);
   assert.equal(legacyRec.nextFollowUp, null);
+});
+
+test('6. computePratikDateRange and shiftAnchorDate accurately calculate Daily, Weekly, Monthly, Yearly, Custom ranges', () => {
+  assert.equal(computePratikDateRange('all', '2026-12-08'), null);
+
+  // Daily
+  const daily = computePratikDateRange('daily', '2026-12-08')!;
+  assert.equal(daily.startDate, '2026-12-08');
+  assert.equal(daily.endDate, '2026-12-08');
+
+  // Weekly (Tue 2026-12-08 -> Mon 2026-12-07 to Sun 2026-12-13)
+  const weekly = computePratikDateRange('weekly', '2026-12-08')!;
+  assert.equal(weekly.startDate, '2026-12-07');
+  assert.equal(weekly.endDate, '2026-12-13');
+
+  // Monthly (including leap Feb 2024 vs non-leap Feb 2026)
+  const feb2024 = computePratikDateRange('monthly', '2024-02-15')!;
+  assert.equal(feb2024.startDate, '2024-02-01');
+  assert.equal(feb2024.endDate, '2024-02-29');
+
+  const dec2026 = computePratikDateRange('monthly', '2026-12-08')!;
+  assert.equal(dec2026.startDate, '2026-12-01');
+  assert.equal(dec2026.endDate, '2026-12-31');
+
+  // Yearly
+  const yearly = computePratikDateRange('yearly', '2026-12-08')!;
+  assert.equal(yearly.startDate, '2026-01-01');
+  assert.equal(yearly.endDate, '2026-12-31');
+
+  // Custom (swaps inverted dates cleanly)
+  const custom = computePratikDateRange('custom', '2026-12-08', '2026-12-10', '2026-12-01')!;
+  assert.equal(custom.startDate, '2026-12-01');
+  assert.equal(custom.endDate, '2026-12-10');
+
+  // shiftAnchorDate across boundaries & month-end clamping
+  assert.equal(shiftAnchorDate('daily', '2026-12-08', -1), '2026-12-07');
+  assert.equal(shiftAnchorDate('daily', '2026-12-08', 1), '2026-12-09');
+  assert.equal(shiftAnchorDate('weekly', '2026-12-08', -1), '2026-12-01');
+  assert.equal(shiftAnchorDate('monthly', '2026-01-31', 1), '2026-02-28');
+  assert.equal(shiftAnchorDate('yearly', '2024-02-29', 1), '2025-02-28');
+
+  // Eastern date conversion & range checks
+  assert.equal(toEasternDateString('2026-12-08'), '2026-12-08');
+  assert.equal(isDateInRange('2026-12-08', weekly), true);
+  assert.equal(isDateInRange('2026-12-06', weekly), false);
+});
+
+test('7. Date-filtered buildPratikProfileProgressRecords scopes profiles, applications, and activities accurately for Pratik Shah only', () => {
+  const cInDailyViaApp = makeCandidate({
+    id: 'c_daily_app',
+    full_name: 'Daily App Candidate',
+    created_at: '2026-10-01T10:00:00.000Z',
+    updated_at: '2026-11-01T10:00:00.000Z',
+  });
+  const cInWeeklyViaFollowup = makeCandidate({
+    id: 'c_weekly_fu',
+    full_name: 'Weekly Followup Candidate',
+    created_at: '2026-10-01T10:00:00.000Z',
+    updated_at: '2026-11-01T10:00:00.000Z',
+  });
+  const cInMonthlyViaUpdate = makeCandidate({
+    id: 'c_monthly_upd',
+    full_name: 'Monthly Updated Candidate',
+    created_at: '2026-10-01T10:00:00.000Z',
+    updated_at: '2026-12-02T15:00:00.000Z',
+  });
+  const cOldInactive = makeCandidate({
+    id: 'c_old_only',
+    full_name: 'Old October Candidate',
+    created_at: '2026-10-01T10:00:00.000Z',
+    updated_at: '2026-10-15T10:00:00.000Z',
+  });
+  const cOtherRepWithActivity = makeCandidate({
+    id: 'c_other_rep',
+    full_name: 'Other Sales Rep',
+    assigned_sales: 'vakas_1',
+    created_at: '2026-12-08T10:00:00.000Z',
+    updated_at: '2026-12-08T10:00:00.000Z',
+  });
+
+  const apps: Application[] = [
+    { id: 'app_1', candidate_id: 'c_daily_app', recruiter_id: 'r1', job_link: 'https://j/1', company_name: 'Co1', applied_at: '2026-12-08', created_at: '2026-12-08T12:00:00Z' },
+    { id: 'app_2', candidate_id: 'c_daily_app', recruiter_id: 'r1', job_link: 'https://j/2', company_name: 'Co2', applied_at: '2026-12-08', created_at: '2026-12-08T13:00:00Z' },
+    { id: 'app_3', candidate_id: 'c_daily_app', recruiter_id: 'r1', job_link: 'https://j/3', company_name: 'Co3', applied_at: '2026-12-03', created_at: '2026-12-03T13:00:00Z' },
+  ];
+
+  const followUps: FollowUp[] = [
+    { id: 'fu_week', candidate_id: 'c_weekly_fu', stage: 'marketing_active', followup_date: '2026-12-10', note: 'Weekly sync', done: false, created_by: PRATIK_SHAH_USER_ID, created_at: '2026-12-09' },
+    { id: 'fu_old', candidate_id: 'c_weekly_fu', stage: 'marketing_active', followup_date: '2026-11-15', note: 'Older follow-up', done: false, created_by: PRATIK_SHAH_USER_ID, created_at: '2026-11-10' },
+  ];
+
+  const resumeReqs: ResumeChangeRequest[] = [
+    { id: 'rr_dec', candidate_id: 'c_monthly_upd', recruiter_id: 'r1', details: 'Update Dec', status: 'pending_tl', created_at: '2026-12-02T12:00:00Z', updated_at: '2026-12-02T12:00:00Z' },
+    { id: 'rr_oct', candidate_id: 'c_old_only', recruiter_id: 'r1', details: 'Old Oct', status: 'pending_tl', created_at: '2026-10-10T12:00:00Z', updated_at: '2026-10-10T12:00:00Z' },
+  ];
+
+  const baseParams = {
+    candidates: [cInDailyViaApp, cInWeeklyViaFollowup, cInMonthlyViaUpdate, cOldInactive, cOtherRepWithActivity],
+    allUsers: [PRATIK_USER],
+    applications: apps,
+    followUps,
+    resumeRequests: resumeReqs,
+    interviews: [] as InterviewSupportRequest[],
+    targetRequests: [] as TargetReductionRequest[],
+    todayStr: '2026-12-08',
+  };
+
+  // All Time (null dateRange) includes all 4 Pratik profiles (never cOtherRepWithActivity)
+  const allRecs = buildPratikProfileProgressRecords({ ...baseParams, user: PRATIK_USER, dateRange: null });
+  assert.equal(allRecs.length, 4);
+
+  // Daily (2026-12-08) includes only c_daily_app (with 2 periodApps)
+  const dailyRange = computePratikDateRange('daily', '2026-12-08')!;
+  const dailyRecs = buildPratikProfileProgressRecords({ ...baseParams, user: PRATIK_USER, dateRange: dailyRange });
+  assert.deepEqual(dailyRecs.map((r) => r.candidate.id), ['c_daily_app']);
+  assert.equal(dailyRecs[0].periodApps, 2);
+
+  // Weekly (2026-12-07..13) includes c_daily_app + c_weekly_fu (with follow-up count scoped to 1 in period)
+  const weeklyRange = computePratikDateRange('weekly', '2026-12-08')!;
+  const weeklyRecs = buildPratikProfileProgressRecords({ ...baseParams, user: PRATIK_USER, dateRange: weeklyRange });
+  assert.deepEqual(weeklyRecs.map((r) => r.candidate.id).sort(), ['c_daily_app', 'c_weekly_fu']);
+  const weeklyFuRec = weeklyRecs.find((r) => r.candidate.id === 'c_weekly_fu')!;
+  assert.equal(weeklyFuRec.pendingFollowUpsCount, 1);
+
+  // Monthly (Dec 2026) includes c_daily_app (3 periodApps), c_weekly_fu, c_monthly_upd
+  const monthlyRange = computePratikDateRange('monthly', '2026-12-08')!;
+  const monthlyRecs = buildPratikProfileProgressRecords({ ...baseParams, user: PRATIK_USER, dateRange: monthlyRange });
+  assert.deepEqual(monthlyRecs.map((r) => r.candidate.id).sort(), ['c_daily_app', 'c_monthly_upd', 'c_weekly_fu']);
+  const decAppRec = monthlyRecs.find((r) => r.candidate.id === 'c_daily_app')!;
+  assert.equal(decAppRec.periodApps, 3);
+
+  // Yearly (2026) includes all 4 Pratik profiles
+  const yearlyRange = computePratikDateRange('yearly', '2026-12-08')!;
+  const yearlyRecs = buildPratikProfileProgressRecords({ ...baseParams, user: PRATIK_USER, dateRange: yearlyRange });
+  assert.equal(yearlyRecs.length, 4);
+
+  // Custom range (2026-10-01..2026-10-31) captures c_old_only
+  const octRange = computePratikDateRange('custom', '2026-12-08', '2026-10-01', '2026-10-31')!;
+  const octRecs = buildPratikProfileProgressRecords({ ...baseParams, user: PRATIK_USER, dateRange: octRange });
+  assert.equal(octRecs.some((r) => r.candidate.id === 'c_old_only'), true);
+
+  // Non-Pratik user still receives [] with any date filter
+  const deniedRecs = buildPratikProfileProgressRecords({
+    ...baseParams,
+    user: { id: 'vakas_1', username: 'vakas.panja', email: 'vakas@auriic.co', display_name: 'Vakas', role: 'jpc_sales', created_at: '2026-01-01' },
+    dateRange: dailyRange,
+  });
+  assert.equal(deniedRecs.length, 0);
 });

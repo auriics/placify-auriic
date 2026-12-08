@@ -35,7 +35,7 @@ import { subscribeToCollection, updateSalesAvailability } from '../services/stor
 import { useToast } from '../contexts/ToastContext';
 import { isProxyUser } from '../services/interviewService';
 import { FollowUp, Candidate, User, isAurrumRole } from '../types';
-import { canUserAccessCandidate, canViewHolidayCalendar } from '../lib/permissions';
+import { canUserAccessCandidate, canViewHolidayCalendar, canViewTeamProfileDistribution } from '../lib/permissions';
 
 interface SidebarProps {
   currentHash: string;
@@ -225,7 +225,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash, isOpen, setIsOpen
       label: 'Team', 
       hash: '#team', 
       icon: Shield, 
-      visible: !isAurrumOnlyUser && (user?.role === 'administrator' || user?.role === 'jpc_sysadmin' || user?.role === 'jpc_manager' || user?.role === 'jpc_marketing' || user?.role === 'jpc_cs' || user?.role === 'jpc_compliance_person')
+      visible: !isAurrumOnlyUser && canViewTeamProfileDistribution(user)
     },
     { 
       label: 'Feature Alerts', 
