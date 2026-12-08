@@ -57,7 +57,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         { label: 'Dashboard', hash: '#aurrum-dashboard', icon: LayoutDashboard },
         { label: 'Candidates', hash: '#aurrum-candidates', icon: Users },
         { label: 'Sales', hash: '#aurrum-sales', icon: TrendingUp },
-        { label: isInterviewProxyTerminologyHidden() ? 'Discussions' : 'Interviews', hash: '#aurrum-interviews', icon: Video },
+        { label: 'Discussion', hash: '#aurrum-interviews', icon: Video },
       ]
     : [
         { label: 'Home', hash: '#dashboard', icon: LayoutDashboard },

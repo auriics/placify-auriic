@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { isAurrumRestrictedForUser, isProxyCentralAuriicDisabled, isInterviewActionButtonsHidden, isInterviewProxyTerminologyHidden, getSchedulingWindowMessage } from '../../lib/featureFlags';
+import { isAurrumRestrictedForUser, isProxyCentralAuriicDisabled, isInterviewActionButtonsHidden, isInterviewProxyTerminologyHidden, getSchedulingWindowMessage, isEditScheduleLinkHidden } from '../../lib/featureFlags';
+import { resolveRequestBusinessBrand, getRequestBusinessLabel } from '../../lib/requestSource';
 import { isAurrumRole } from '../../types';
 import { GoogleAuthProvider, linkWithPopup, signInWithPopup } from 'firebase/auth';
 import { auth, db } from '../../firebase';
@@ -1116,11 +1117,19 @@ export const ProxyDashboard: React.FC = () => {
                       <UserIcon className="w-4 h-4 text-accent-blue/50" />
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-bold truncate">Candidate: {candidate?.full_name || 'Loading...'}</span>
-                        {candidate?.crm_brand === 'aurrum' && (
-                          <span className="px-1.5 py-0.5 rounded-sm text-[8px] font-black uppercase tracking-widest border bg-amber-500/10 text-amber-500 border-amber-500/20">
-                            Aurrum Careers
-                          </span>
-                        )}
+                        {(() => {
+                          const businessBrand = resolveRequestBusinessBrand(request, candidate);
+                          return (
+                            <span className={cn(
+                              "px-1.5 py-0.5 rounded-sm text-[8px] font-black uppercase tracking-widest border",
+                              businessBrand === 'aurrum'
+                                ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                                : "bg-accent-blue/10 text-accent-blue border-accent-blue/20"
+                            )}>
+                              {getRequestBusinessLabel(request, candidate)}
+                            </span>
+                          );
+                        })()}
                       </div>
                     </div>
                     <div className="flex items-center gap-3 text-text-secondary">
@@ -1274,7 +1283,7 @@ export const ProxyDashboard: React.FC = () => {
                             <UserIcon className="w-3.5 h-3.5" />
                             Reassign Proxy
                           </button>
-                          {canEditSchedule && (
+                          {!isEditScheduleLinkHidden() && canEditSchedule && (
                             <button 
                               onClick={() => setDirectScheduleConfig({ request: request!, round })}
                               className="flex-1 min-w-[120px] py-3 bg-accent-blue/10 text-accent-blue text-[10px] font-black uppercase tracking-widest rounded-2xl border border-accent-blue/20 hover:bg-accent-blue hover:text-white transition-all flex items-center justify-center gap-2"

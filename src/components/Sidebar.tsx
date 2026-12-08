@@ -190,7 +190,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash, isOpen, setIsOpen
       visible: !isAurrumOnlyUser && (user?.role === 'administrator' || user?.role === 'jpc_sysadmin' || user?.role === 'jpc_manager' || user?.role === 'jpc_cs' || user?.role === 'jpc_compliance_person' || user?.role === 'jpc_recruiter' || user?.role === 'jpc_resume' || user?.role === 'jpc_marketing' || isProxyUser(user))
     },
     { 
-      label: isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support', 
+      label: 'Candidate Discussion', 
       hash: '#interviews', 
       icon: Video, 
       visible: !isAurrumOnlyUser && (user?.role === 'administrator' || user?.role === 'jpc_sysadmin' || user?.role === 'jpc_manager' || user?.role === 'jpc_cs' || user?.role === 'jpc_compliance_person' || user?.role === 'jpc_recruiter' || isProxyUser(user) || user?.role === 'jpc_marketing')
@@ -255,7 +255,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentHash, isOpen, setIsOpen
     { label: 'Aurrum Dashboard', hash: '#aurrum-dashboard', icon: LayoutDashboard, visible: canAccessAurrum },
     { label: 'Candidates', hash: '#aurrum-candidates', icon: Users, visible: canAccessAurrum },
     { label: 'Sales', hash: '#aurrum-sales', icon: TrendingUp, visible: canAccessAurrum },
-    { label: isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support', hash: '#aurrum-interviews', icon: Video, visible: canAccessAurrum },
+    { label: 'Candidate Discussion', hash: '#aurrum-interviews', icon: Video, visible: canAccessAurrum },
     { label: 'Team', hash: '#aurrum-team', icon: Shield, visible: canManageAurrumTeam },
   ];
 

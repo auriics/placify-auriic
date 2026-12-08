@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { isInterviewProxyTerminologyHidden } from '../../lib/featureFlags';
+import { resolveRequestBusinessBrand, getRequestBusinessLabel } from '../../lib/requestSource';
 import { 
   InterviewSupportRequest, 
   InterviewRound, 
@@ -97,6 +98,8 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
       return {
         id: req.id,
         candidateName: candidate?.full_name || 'Unknown',
+        businessBrand: resolveRequestBusinessBrand(req, candidate),
+        businessLabel: getRequestBusinessLabel(req, candidate),
         company: req.interview_company_name,
         jobTitle: req.job_title,
         status: req.overall_status,
@@ -298,7 +301,17 @@ export const InterviewAnalytics: React.FC<AnalyticsProps> = ({ requests, rounds,
                 <tr key={j.id} className="hover:bg-bg-tertiary/30 transition-colors group">
                   <td className="px-8 py-6">
                     <div className="flex flex-col">
-                      <span className="text-sm font-black text-text-primary">{j.candidateName}</span>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-black text-text-primary">{j.candidateName}</span>
+                        <span className={cn(
+                          "px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border",
+                          j.businessBrand === 'aurrum'
+                            ? "bg-amber-500/10 text-amber-500 border-amber-500/25"
+                            : "bg-accent-blue/10 text-accent-blue border-accent-blue/25"
+                        )}>
+                          {j.businessLabel}
+                        </span>
+                      </div>
                       <span className="text-[11px] font-bold text-text-muted uppercase tracking-wider">{j.company} • {j.jobTitle}</span>
                     </div>
                   </td>

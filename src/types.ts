@@ -387,6 +387,8 @@ export interface InterviewSupportRequest {
   proxy_user_id?: string | null;
   overall_status: 'pending_request' | 'booking_link_generated' | 'candidate_slot_selected' | 'proxy_assigned' | 'confirmed' | 'live' | 'completed' | 'feedback_added' | 'next_round' | 'rejected' | 'cancelled' | 'rescheduled' | 'placed';
   meeting_link?: string | null;
+  crm_brand?: 'auriic' | 'aurrum';
+  request_source?: 'auriic' | 'aurrum';
   created_by: string;
   created_at: string;
   updated_at: string;
@@ -405,6 +407,7 @@ export interface InterviewRound {
   booked_slot_time: string | null;
   booked_slot_end: string | null;
   meeting_link?: string | null;
+  crm_brand?: 'auriic' | 'aurrum';
   live_started_at: string | null;
   completed_at: string | null;
   feedback_submitted_at: string | null;

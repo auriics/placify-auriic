@@ -63,7 +63,7 @@ const getAurrumRoles = (): {
       'Aurrum Dashboard',
       'Aurrum Candidates & Candidate Journey Dashboard',
       'Aurrum Sales & 15-Day Free Trial Management',
-      isInterviewProxyTerminologyHidden() ? 'Aurrum Candidate Discussions' : 'Aurrum Interview Support',
+      'Aurrum Candidate Discussion',
       'Aurrum Team & Role Management',
     ],
   },
@@ -77,7 +77,7 @@ const getAurrumRoles = (): {
       'Aurrum Dashboard',
       'Aurrum Candidates & Candidate Journey Dashboard',
       'Aurrum Sales & 15-Day Free Trial Management',
-      isInterviewProxyTerminologyHidden() ? 'Aurrum Candidate Discussions' : 'Aurrum Interview Support',
+      'Aurrum Candidate Discussion',
     ],
   },
   {
@@ -86,12 +86,12 @@ const getAurrumRoles = (): {
     badge: isInterviewProxyTerminologyHidden() ? 'Operations & Coordination' : 'Operations & Support',
     description: isInterviewProxyTerminologyHidden()
       ? 'Access to Aurrum Careers candidate journey tracking, activities, updates, and discussion coordination.'
-      : 'Access to Aurrum Careers candidate journey tracking, activities, updates, and Interview Support coordination.',
+      : 'Access to Aurrum Careers candidate journey tracking, activities, updates, and Candidate Discussion coordination.',
     modules: [
       'Aurrum Dashboard',
       'Aurrum Candidates & Candidate Journey Dashboard',
       'Aurrum Sales',
-      isInterviewProxyTerminologyHidden() ? 'Aurrum Candidate Discussions' : 'Aurrum Interview Support',
+      'Aurrum Candidate Discussion',
     ],
   },
 ];

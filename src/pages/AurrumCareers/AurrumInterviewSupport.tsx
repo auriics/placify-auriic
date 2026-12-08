@@ -40,7 +40,9 @@ import {
   formatSanitizedInterviewStatus,
   isInterviewActionButtonsHidden,
   sanitizeRoundLabel,
-  getSchedulingWindowMessage
+  getSchedulingWindowMessage,
+  isEditScheduleLinkHidden,
+  isInterviewRoundDetailsHidden
 } from '../../lib/featureFlags';
 import {
   Calendar,
@@ -114,6 +116,7 @@ import {
   checkAndExpireTeamLeaves,
 } from '../../services/interviewService';
 import { sharedSelectStyles } from '../../lib/selectStyles';
+import { resolveRequestBusinessBrand, getRequestBusinessLabel } from '../../lib/requestSource';
 import { useDebounce } from '../../lib/hooks';
 import { AurrumFlowHeader } from './AurrumFlowHeader';
 
@@ -651,8 +654,8 @@ export const AurrumInterviewSupport: React.FC = () => {
     <div className="space-y-6 pb-20">
       <AurrumFlowHeader
         activeStep="interviews"
-        title={isInterviewProxyTerminologyHidden() ? "Aurrum Candidate Discussions" : "Aurrum Interview Support"}
-        subtitle={isInterviewProxyTerminologyHidden() ? "Dedicated candidate discussions and schedules." : "Dedicated Interview Support bookings, live & upcoming interview coordination, and Proxy scheduling."}
+        title="Candidate Discussion"
+        subtitle={isInterviewProxyTerminologyHidden() ? "Dedicated Candidate Discussion schedules for Aurrum Careers." : "Dedicated Candidate Discussion bookings, live & upcoming coordination, and scheduling."}
         actions={
           canManageInterviews ? (
             <button
@@ -763,13 +766,13 @@ export const AurrumInterviewSupport: React.FC = () => {
           <div className="flex items-center gap-2.5 w-full lg:w-auto shrink-0">
             <input
               readOnly
-              value={`${window.location.origin}/#book-interview/interview-support-only`}
+              value={`${window.location.origin}/#book-interview/interview-support-only?brand=aurrum`}
               className="flex-1 lg:w-72 px-3.5 py-2.5 bg-bg-tertiary border border-border-primary rounded-xl text-xs font-mono font-bold text-text-primary"
             />
             <button
               onClick={() => {
                 navigator.clipboard.writeText(
-                  `${window.location.origin}/#book-interview/interview-support-only`
+                  `${window.location.origin}/#book-interview/interview-support-only?brand=aurrum`
                 );
                 showToast('Direct Interview Support booking link copied!', 'success');
               }}
@@ -803,7 +806,7 @@ export const AurrumInterviewSupport: React.FC = () => {
               { id: 'completed', label: 'Completed' },
               { id: 'rescheduled', label: 'Rescheduled' },
               { id: 'cancelled', label: 'Cancelled' },
-              { id: 'analytics', label: isInterviewProxyTerminologyHidden() ? 'Discussions Analytics' : 'Interview Analytics' },
+              { id: 'analytics', label: 'Discussion Analytics' },
             ] as { id: TabType; label: string }[]
           ).map((tab) => (
             <button
@@ -1208,7 +1211,20 @@ export const AurrumInterviewSupport: React.FC = () => {
                         className="hover:bg-bg-tertiary/40 transition-colors"
                       >
                         <td className="py-3.5 px-4 font-bold text-text-primary">
-                          {cand?.full_name || 'Candidate'}
+                          <p>{cand?.full_name || 'Candidate'}</p>
+                          {req && (() => {
+                            const businessBrand = resolveRequestBusinessBrand(req, cand);
+                            return (
+                              <span className={cn(
+                                'mt-1 inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border',
+                                businessBrand === 'aurrum'
+                                  ? 'bg-amber-500/10 text-amber-500 border-amber-500/25'
+                                  : 'bg-accent-blue/10 text-accent-blue border-accent-blue/25'
+                              )}>
+                                {getRequestBusinessLabel(req, cand)}
+                              </span>
+                            );
+                          })()}
                         </td>
                         <td className="py-3.5 px-4">
                           <p className="font-bold text-text-primary">
@@ -1352,6 +1368,21 @@ export const AurrumInterviewSupport: React.FC = () => {
                             >
                               {formatSanitizedInterviewStatus(req.overall_status)}
                             </span>
+                            {(() => {
+                              const businessBrand = resolveRequestBusinessBrand(req, candidate);
+                              return (
+                                <span
+                                  className={cn(
+                                    'px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border',
+                                    businessBrand === 'aurrum'
+                                      ? 'bg-amber-500/10 text-amber-500 border-amber-500/25'
+                                      : 'bg-accent-blue/10 text-accent-blue border-accent-blue/25'
+                                  )}
+                                >
+                                  {getRequestBusinessLabel(req, candidate)}
+                                </span>
+                              );
+                            })()}
                             {!isInterviewProxyTerminologyHidden() && !req.proxy_required && (
                               <span className="px-3.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border bg-accent-purple/10 text-accent-purple border-accent-purple/20 flex items-center gap-1.5">
                                 <UserIcon className="w-3 h-3" />
@@ -1466,7 +1497,11 @@ export const AurrumInterviewSupport: React.FC = () => {
                           {/* Interview Rounds & Proxy Assignments */}
                           <div className="space-y-2.5">
                             <p className="text-[10px] font-black text-text-muted uppercase tracking-widest">
-                              {isInterviewProxyTerminologyHidden() ? 'Sessions & Schedule' : 'Interview Rounds & Proxy Assignments'}
+                              {isInterviewRoundDetailsHidden()
+                                ? 'Schedule Details'
+                                : isInterviewProxyTerminologyHidden()
+                                ? 'Sessions & Schedule'
+                                : 'Interview Rounds & Proxy Assignments'}
                             </p>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                               {reqRounds.map((round, rIdx) => {
@@ -1485,10 +1520,12 @@ export const AurrumInterviewSupport: React.FC = () => {
                                         : 'bg-bg-tertiary border-border-primary'
                                     )}
                                   >
-                                    <div className="flex justify-between items-start mb-2">
-                                      <span className="text-[10px] font-black uppercase tracking-wider text-text-muted">
-                                        {isInterviewProxyTerminologyHidden() ? `Session ${rIdx + 1}: ${sanitizeRoundLabel(round.round_label)}` : `Round ${rIdx + 1}: ${round.round_label}`}
-                                      </span>
+                                    <div className={cn("flex items-start mb-2", isInterviewRoundDetailsHidden() ? "justify-end" : "justify-between")}>
+                                      {!isInterviewRoundDetailsHidden() && (
+                                        <span className="text-[10px] font-black uppercase tracking-wider text-text-muted">
+                                          {isInterviewProxyTerminologyHidden() ? `Session ${rIdx + 1}: ${sanitizeRoundLabel(round.round_label)}` : `Round ${rIdx + 1}: ${round.round_label}`}
+                                        </span>
+                                      )}
                                       <span
                                         className={cn(
                                           'px-2 py-0.5 rounded-md text-[9px] font-bold uppercase',
@@ -1588,7 +1625,7 @@ export const AurrumInterviewSupport: React.FC = () => {
                                             )
                                           )
                                         )}
-                                        {canEditSchedule && (
+                                        {!isEditScheduleLinkHidden() && canEditSchedule && (
                                           <button
                                             onClick={() =>
                                               setDirectScheduleConfig({
@@ -2614,9 +2651,26 @@ const AurrumInterviewDetailModal: React.FC<{
       >
         <div className="px-6 py-5 border-b border-border-primary flex items-center justify-between bg-bg-tertiary">
           <div>
-            <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">
-              {isInterviewProxyTerminologyHidden() ? 'Discussion Record' : 'Interview Support Record'}
-            </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">
+                {isInterviewProxyTerminologyHidden() ? 'Discussion Record' : 'Interview Support Record'}
+              </span>
+              {(() => {
+                const businessBrand = resolveRequestBusinessBrand(request, candidate);
+                return (
+                  <span
+                    className={cn(
+                      'px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border',
+                      businessBrand === 'aurrum'
+                        ? 'bg-amber-500/10 text-amber-500 border-amber-500/25'
+                        : 'bg-accent-blue/10 text-accent-blue border-accent-blue/25'
+                    )}
+                  >
+                    {getRequestBusinessLabel(request, candidate)}
+                  </span>
+                );
+              })()}
+            </div>
             <h2 className="text-xl font-black text-text-primary mt-0.5">
               {candidate?.full_name || 'Candidate'} —{' '}
               {request.interview_company_name || request.company_name}
@@ -2682,7 +2736,11 @@ const AurrumInterviewDetailModal: React.FC<{
 
           <div className="space-y-3">
             <h4 className="text-xs font-black uppercase tracking-wider text-text-muted">
-              {isInterviewProxyTerminologyHidden() ? `Scheduled Sessions (${rounds.length})` : `Scheduled Rounds (${rounds.length})`}
+              {isInterviewRoundDetailsHidden()
+                ? 'Schedule Details'
+                : isInterviewProxyTerminologyHidden()
+                ? `Scheduled Sessions (${rounds.length})`
+                : `Scheduled Rounds (${rounds.length})`}
             </h4>
             {rounds.map((r, i) => {
               const proxy = team.find(
@@ -2695,12 +2753,14 @@ const AurrumInterviewDetailModal: React.FC<{
                   key={r.id}
                   className="p-4 bg-bg-tertiary rounded-2xl border border-border-primary space-y-2"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-black text-text-primary">
-                      {isInterviewProxyTerminologyHidden()
-                        ? `Session ${i + 1}: ${sanitizeRoundLabel(r.round_label)}`
-                        : `Round ${i + 1}: ${r.round_label} (${r.round_type})`}
-                    </span>
+                  <div className={cn("flex items-center", isInterviewRoundDetailsHidden() ? "justify-end" : "justify-between")}>
+                    {!isInterviewRoundDetailsHidden() && (
+                      <span className="text-sm font-black text-text-primary">
+                        {isInterviewProxyTerminologyHidden()
+                          ? `Session ${i + 1}: ${sanitizeRoundLabel(r.round_label)}`
+                          : `Round ${i + 1}: ${r.round_label} (${r.round_type})`}
+                      </span>
+                    )}
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-500/15 text-amber-500">
                       {formatSanitizedInterviewStatus(r.status)}
                     </span>
@@ -3015,6 +3075,8 @@ const AurrumInterviewRequestModal: React.FC<{
           ? assignedProxiesByRoundIdx[0]?.id || null
           : null,
         overall_status: formData.proxy_required ? 'confirmed' : 'pending_request',
+        crm_brand: 'aurrum',
+        request_source: 'aurrum',
         created_by: String(user.id),
       });
 
@@ -3062,6 +3124,7 @@ const AurrumInterviewRequestModal: React.FC<{
             completed_at: null,
             feedback_submitted_at: null,
             result: null,
+            crm_brand: 'aurrum',
             created_by: String(user.id),
           });
 
@@ -3125,7 +3188,7 @@ const AurrumInterviewRequestModal: React.FC<{
         <div className="px-6 py-5 border-b border-border-primary flex items-center justify-between bg-bg-tertiary">
           <div>
             <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">
-              {isInterviewProxyTerminologyHidden() ? 'Aurrum Discussions' : 'Aurrum Interview Support'}
+              Aurrum Candidate Discussion
             </span>
             <h2 className="text-xl font-black text-text-primary mt-0.5">
               {isInterviewProxyTerminologyHidden() ? 'Schedule Request' : 'Schedule Interview Support Request'}

@@ -11,8 +11,11 @@ import {
   formatSanitizedInterviewStatus,
   isInterviewActionButtonsHidden,
   sanitizeRoundLabel,
-  getSchedulingWindowMessage
+  getSchedulingWindowMessage,
+  isEditScheduleLinkHidden,
+  isInterviewRoundDetailsHidden
 } from '../../lib/featureFlags';
+import { resolveRequestBusinessBrand, getRequestBusinessLabel } from '../../lib/requestSource';
 import { isAurrumRole } from '../../types';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -501,11 +504,11 @@ export const InterviewSupportDashboard: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
           <h1 className="text-3xl sm:text-4xl font-black text-text-primary tracking-tight">
-            {isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support System'}
+            Candidate Discussion
           </h1>
           <p className="text-text-secondary mt-2 flex items-center gap-2 text-sm sm:text-base">
             <Calendar className="w-4 h-4 text-accent-blue shrink-0" />
-            {isInterviewProxyTerminologyHidden() ? 'Coordinating candidate discussions and schedules' : 'Coordinating multi-round interviews and proxy scheduling'}
+            {isInterviewProxyTerminologyHidden() ? 'Coordinating candidate discussion schedules' : 'Coordinating Candidate Discussion and scheduling'}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -741,6 +744,19 @@ export const InterviewSupportDashboard: React.FC = () => {
                       )}>
                         {formatSanitizedInterviewStatus(req.overall_status)}
                       </div>
+                      {(() => {
+                        const businessBrand = resolveRequestBusinessBrand(req, candidate);
+                        return (
+                          <span className={cn(
+                            "px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border",
+                            businessBrand === 'aurrum'
+                              ? "bg-amber-500/10 text-amber-500 border-amber-500/25"
+                              : "bg-accent-blue/10 text-accent-blue border-accent-blue/25"
+                          )}>
+                            {getRequestBusinessLabel(req, candidate)}
+                          </span>
+                        );
+                      })()}
                       {!isInterviewProxyTerminologyHidden() && !req.proxy_required && (
                         <div className="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border bg-accent-purple/10 text-accent-purple border-accent-purple/20 flex items-center gap-1.5">
                           <UserIcon className="w-3 h-3" />
@@ -758,11 +774,6 @@ export const InterviewSupportDashboard: React.FC = () => {
                         <h3 className="text-2xl font-black text-text-primary flex items-center gap-2 flex-wrap">
                           <UserIcon className="w-6 h-6 text-accent-blue" />
                           {candidate?.full_name || 'Candidate Name'}
-                          {candidate?.crm_brand === 'aurrum' && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest border bg-amber-500/10 text-amber-500 border-amber-500/20">
-                              Aurrum Careers
-                            </span>
-                          )}
                           {candidate?.is_free_trial && (
                             <FreeTrialBadge 
                               startDate={candidate.free_trial_start_date}
@@ -888,7 +899,11 @@ export const InterviewSupportDashboard: React.FC = () => {
                     {/* Rounds Visualization */}
                     <div className="space-y-3">
                       <p className="text-[10px] font-black text-text-muted uppercase tracking-[0.2em]">
-                        {isInterviewProxyTerminologyHidden() ? 'Session Stage Lifecycle' : 'Interview Rounds Lifecycle'}
+                        {isInterviewRoundDetailsHidden()
+                          ? 'Schedule Details'
+                          : isInterviewProxyTerminologyHidden()
+                          ? 'Session Stage Lifecycle'
+                          : 'Interview Rounds Lifecycle'}
                       </p>
                       <div className="flex flex-wrap gap-3">
                         {reqRounds.map((round, rIdx) => {
@@ -903,10 +918,12 @@ export const InterviewSupportDashboard: React.FC = () => {
                                 "bg-bg-tertiary border-border-primary"
                               )}
                             >
-                              <div className="flex justify-between items-start mb-2">
-                                <span className="text-[10px] font-black uppercase tracking-widest text-text-muted">
-                                  {isInterviewProxyTerminologyHidden() ? `Part ${rIdx + 1}: ${sanitizeRoundLabel(round.round_label)}` : `Round ${rIdx + 1}: ${round.round_label}`}
-                                </span>
+                              <div className={cn("flex items-start mb-2", isInterviewRoundDetailsHidden() ? "justify-end" : "justify-between")}>
+                                {!isInterviewRoundDetailsHidden() && (
+                                  <span className="text-[10px] font-black uppercase tracking-widest text-text-muted">
+                                    {isInterviewProxyTerminologyHidden() ? `Part ${rIdx + 1}: ${sanitizeRoundLabel(round.round_label)}` : `Round ${rIdx + 1}: ${round.round_label}`}
+                                  </span>
+                                )}
                                 <div className={cn(
                                   "px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase",
                                   round.status === 'confirmed' ? "bg-accent-green/20 text-accent-green" : "bg-bg-secondary text-text-muted"
@@ -987,7 +1004,7 @@ export const InterviewSupportDashboard: React.FC = () => {
                                     )
                                   )
                                 )}
-                                {canEditProtectedAll && (
+                                {!isEditScheduleLinkHidden() && canEditProtectedAll && (
                                   <button 
                                     onClick={() => setDirectScheduleConfig({ request: req, round })}
                                     className="ml-2 text-[9px] font-bold text-accent-purple hover:underline"
@@ -1138,7 +1155,8 @@ export const InterviewSupportDashboard: React.FC = () => {
                       </button>
                     )}
 
-                    {user?.role === 'jpc_proxy' && (req.overall_status === 'confirmed' || req.overall_status === 'proxy_assigned') && (
+                    {/* Hidden: Check Assignment option is completely hidden from the Candidate Discussion module */}
+                    {false && user?.role === 'jpc_proxy' && (req.overall_status === 'confirmed' || req.overall_status === 'proxy_assigned') && (
                       <button 
                         onClick={() => {
                           const round = reqRounds.find(r => r.proxy_user_id === user.id && r.status !== 'completed');
@@ -2410,6 +2428,8 @@ const RequestModal: React.FC<{
         proxy_required: formData.proxy_required,
         proxy_user_id: formData.proxy_required ? (assignedProxiesByRoundIdx[0]?.id || null) : null,
         overall_status: formData.proxy_required ? 'confirmed' : 'pending_request',
+        crm_brand: 'auriic',
+        request_source: 'auriic',
         created_by: user.id as string
       });
 
@@ -2485,6 +2505,7 @@ const RequestModal: React.FC<{
             completed_at: null,
             feedback_submitted_at: null,
             result: null,
+            crm_brand: 'auriic',
             created_by: user.id as string
           });
 

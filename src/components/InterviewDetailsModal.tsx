@@ -12,8 +12,10 @@ import {
   isSimplifiedInterviewDetailsEnabled, 
   formatSanitizedInterviewStatus,
   isInterviewActionButtonsHidden,
-  sanitizeRoundLabel 
+  sanitizeRoundLabel,
+  isInterviewRoundDetailsHidden
 } from '../lib/featureFlags';
+import { resolveRequestBusinessBrand, getRequestBusinessLabel } from '../lib/requestSource';
 import { InterviewSupportRequest, InterviewRound, Candidate, User, InterviewFeedback, ProxyAvailability } from '../types';
 import { db } from '../firebase';
 import { doc, updateDoc } from 'firebase/firestore';
@@ -117,14 +119,29 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
               <span className="hidden sm:inline">{backLabel}</span>
             </button>
             <div className="min-w-0">
-              <span className={cn(
-                "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border",
-                request.overall_status === 'completed' ? "bg-accent-green/10 text-accent-green border-accent-green/20" :
-                request.overall_status === 'live' ? "bg-accent-red/10 text-accent-red border-accent-red/20 animate-pulse" :
-                "bg-accent-blue/10 text-accent-blue border-accent-blue/20"
-              )}>
-                {formatSanitizedInterviewStatus(request.overall_status)}
-              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={cn(
+                  "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border",
+                  request.overall_status === 'completed' ? "bg-accent-green/10 text-accent-green border-accent-green/20" :
+                  request.overall_status === 'live' ? "bg-accent-red/10 text-accent-red border-accent-red/20 animate-pulse" :
+                  "bg-accent-blue/10 text-accent-blue border-accent-blue/20"
+                )}>
+                  {formatSanitizedInterviewStatus(request.overall_status)}
+                </span>
+                {(() => {
+                  const businessBrand = resolveRequestBusinessBrand(request, candidate);
+                  return (
+                    <span className={cn(
+                      "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border",
+                      businessBrand === 'aurrum'
+                        ? "bg-amber-500/10 text-amber-500 border-amber-500/25"
+                        : "bg-accent-blue/10 text-accent-blue border-accent-blue/25"
+                    )}>
+                      {getRequestBusinessLabel(request, candidate)}
+                    </span>
+                  );
+                })()}
+              </div>
               <h2 className="text-lg sm:text-2xl font-black text-text-primary tracking-tight mt-1 sm:mt-2 truncate">
                 {isEditing ? (isInterviewProxyTerminologyHidden() ? 'Edit Session Details' : 'Edit Interview Details') : `${candidate?.full_name || 'Candidate'}'s Application`}
               </h2>
@@ -306,7 +323,11 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
               {/* Rounds Timeline */}
               <div className="space-y-4">
                 <h3 className="text-lg font-black text-text-primary tracking-tight">
-                  {isInterviewProxyTerminologyHidden() ? 'Session Roadmap' : 'Interview Rounds Roadmap'}
+                  {isInterviewRoundDetailsHidden()
+                    ? 'Schedule Details'
+                    : isInterviewProxyTerminologyHidden()
+                    ? 'Session Roadmap'
+                    : 'Interview Rounds Roadmap'}
                 </h3>
                 <div className="space-y-4">
                   {reqRounds.map((round, rIndex) => {
@@ -320,11 +341,15 @@ export const InterviewDetailsModal: React.FC<InterviewDetailsModalProps> = ({
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                           <div className="flex items-center gap-3">
-                            <span className="w-8 h-8 rounded-full bg-accent-blue/10 text-accent-blue border border-accent-blue/20 flex items-center justify-center text-xs font-black">
-                              {rIndex + 1}
-                            </span>
+                            {!isInterviewRoundDetailsHidden() && (
+                              <span className="w-8 h-8 rounded-full bg-accent-blue/10 text-accent-blue border border-accent-blue/20 flex items-center justify-center text-xs font-black">
+                                {rIndex + 1}
+                              </span>
+                            )}
                             <div>
-                              <p className="text-sm font-black text-text-primary capitalize">{sanitizeRoundLabel(round.round_label)}</p>
+                              {!isInterviewRoundDetailsHidden() && (
+                                <p className="text-sm font-black text-text-primary capitalize">{sanitizeRoundLabel(round.round_label)}</p>
+                              )}
                               <span className="text-[10px] font-bold text-text-muted uppercase tracking-widest">
                                 Status: {formatSanitizedInterviewStatus(round.status)}
                               </span>

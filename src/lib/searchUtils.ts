@@ -15,6 +15,7 @@ import {
   isInterviewProxyTerminologyHidden, 
   formatSanitizedInterviewStatus 
 } from './featureFlags';
+import { getRequestBusinessLabel } from './requestSource';
 
 export type SearchCategory = 'all' | 'candidates' | 'applications' | 'interviews' | 'logbooks' | 'followups' | 'team';
 
@@ -298,7 +299,9 @@ export function performGlobalSearch({
         details: `Type: ${interview.interview_type || 'Interview'} • Status: ${formatSanitizedInterviewStatus(interview.overall_status)}`,
         badge: formatSanitizedInterviewStatus(interview.overall_status),
         badgeColor: interview.overall_status === 'confirmed' ? '#10B981' : '#8B5CF6',
-        secondaryBadge: !isInterviewProxyTerminologyHidden() && interview.proxy_required ? 'Proxy Required' : undefined,
+        secondaryBadge: !isInterviewProxyTerminologyHidden() && interview.proxy_required
+          ? `${getRequestBusinessLabel(interview, cand)} • Proxy Required`
+          : getRequestBusinessLabel(interview, cand),
         icon: 'Video',
         url: isAurrum ? `#aurrum-interviews?search=${encodeURIComponent(candName || compName)}` : `#interviews?search=${encodeURIComponent(candName || compName)}`,
         timestamp: interview.created_at,

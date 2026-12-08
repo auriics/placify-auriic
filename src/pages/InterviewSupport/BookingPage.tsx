@@ -42,6 +42,7 @@ import { syncInterviewRoundToGoogleCalendar } from '../../services/calendarServi
 import { findBestProxyForWindow, isProxyUser, resolveBestSlotForBooking, validateInterviewTimeWindow, INTERVIEW_SCHEDULING_WINDOW_MESSAGE } from '../../services/interviewService';
 import { isDateOfficeClosedSync } from '../../services/holidayService';
 import { isInterviewProxyTerminologyHidden, isInterviewStaffIdentitiesHidden, sanitizeRoundLabel } from '../../lib/featureFlags';
+import { resolveRequestBusinessBrand } from '../../lib/requestSource';
 
 const DetailCard: React.FC<{ label: string; value: string | undefined; icon: any }> = ({ label, value, icon: Icon }) => (
   <div className="flex items-center gap-5 p-5 bg-bg-tertiary rounded-[24px] border border-border-primary shadow-sm hover:border-accent-blue/30 transition-all">
@@ -58,7 +59,9 @@ const DetailCard: React.FC<{ label: string; value: string | undefined; icon: any
 import { Users, X } from 'lucide-react';
 
 export const BookingPage: React.FC = () => {
-  const token = window.location.hash.split('/').pop();
+  const [hashPath, hashQuery] = window.location.hash.split('?');
+  const token = hashPath.split('/').pop();
+  const urlBrandParam = new URLSearchParams(hashQuery || '').get('brand')?.trim().toLowerCase();
   const { showToast } = useToast();
   const navigate = () => window.location.hash = '#dashboard';
   
@@ -246,8 +249,11 @@ export const BookingPage: React.FC = () => {
         status: 'confirmed'
       });
 
+      const resolvedBrand = resolveRequestBusinessBrand(request, candidate);
       await updateDoc(doc(db, 'jpc_interview_requests', request.id), {
-        overall_status: 'confirmed'
+        overall_status: 'confirmed',
+        crm_brand: resolvedBrand,
+        request_source: resolvedBrand
       });
 
       await updateDoc(doc(db, 'jpc_interview_booking_links', bookingLink.id), {
@@ -435,10 +441,23 @@ export const BookingPage: React.FC = () => {
 
         // 3. Search or create Candidate in the system
         let finalCandidateId = '';
+        let existingCandidateBrand: string | null = null;
         const emailQuery = query(collection(db, 'jpc_candidates'), where('email', '==', formCandidateEmail.trim().toLowerCase()));
         const candSnap = await getDocs(emailQuery);
         if (!candSnap.empty) {
           finalCandidateId = candSnap.docs[0].id;
+          existingCandidateBrand = candSnap.docs[0].data()?.crm_brand || null;
+        }
+        const requestBrand: 'auriic' | 'aurrum' =
+          urlBrandParam === 'aurrum'
+            ? 'aurrum'
+            : urlBrandParam === 'auriic'
+            ? 'auriic'
+            : existingCandidateBrand === 'aurrum'
+            ? 'aurrum'
+            : 'auriic';
+
+        if (!candSnap.empty) {
           const candidateUpdates: any = {
             current_stage: 'interviewing',
             updated_at: new Date().toISOString()
@@ -482,6 +501,7 @@ export const BookingPage: React.FC = () => {
             domain_suggested: 'N/A',
             notes: 'Registered and self-booked via interview support direct landing form.',
             is_direct_interview_support: true,
+            ...(requestBrand === 'aurrum' ? { crm_brand: 'aurrum' as const } : {}),
             current_stage: 'interviewing',
             resume_url: uploadedResumeUrl || null,
             resume_base64: uploadedResumeUrl || null,
@@ -525,6 +545,8 @@ export const BookingPage: React.FC = () => {
           proxy_required: true,
           proxy_user_id: assignedProxy.id,
           overall_status: 'confirmed',
+          crm_brand: requestBrand,
+          request_source: requestBrand,
           created_by: 'candidate',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
@@ -549,6 +571,7 @@ export const BookingPage: React.FC = () => {
           completed_at: null,
           feedback_submitted_at: null,
           result: null,
+          crm_brand: requestBrand,
           created_by: 'candidate',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
@@ -653,10 +676,13 @@ export const BookingPage: React.FC = () => {
         is_active: false
       });
 
-      // 5. Update Request status and proxy_user_id
+      // 5. Update Request status and proxy_user_id (preserving/backfilling originating business)
+      const resolvedBrand = resolveRequestBusinessBrand(request, candidate);
       await updateDoc(doc(db, 'jpc_interview_requests', request.id), {
         overall_status: 'candidate_slot_selected',
-        proxy_user_id: slot.proxy_user_id
+        proxy_user_id: slot.proxy_user_id,
+        crm_brand: resolvedBrand,
+        request_source: resolvedBrand
       });
 
       // 5. Activity Log
@@ -801,14 +827,14 @@ export const BookingPage: React.FC = () => {
                   <Calendar className="w-4 h-4 text-white" />
                 </span>
                 <span className="text-[10px] font-black text-text-muted uppercase tracking-[0.4em]">
-                  {isInterviewProxyTerminologyHidden() ? "Candidate Coordination System" : "Interview Support System"}
+                  Candidate Discussion
                 </span>
               </div>
               <h1 className="text-3xl sm:text-5xl font-black text-text-primary tracking-tight leading-[1.1]">
                 {isInterviewProxyTerminologyHidden() ? (
-                  <>Schedule <span className="text-accent-blue">Candidate Session</span></>
+                  <>Schedule <span className="text-accent-blue">Candidate Discussion</span></>
                 ) : (
-                  <>Book <span className="text-accent-blue">Interview Support</span></>
+                  <>Book <span className="text-accent-blue">Candidate Discussion</span></>
                 )}
               </h1>
               <p className="text-sm text-text-secondary max-w-2xl font-medium leading-relaxed">

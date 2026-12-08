@@ -538,7 +538,7 @@ export const CandidateDetail: React.FC = () => {
       const actor = resolveRecruiterUser(int.created_by || int.recruiter_id, allUsers, candidate);
       return {
         id: int.id,
-        action: isInterviewProxyTerminologyHidden() ? 'Candidate Discussion' : 'Interview Support',
+        action: 'Candidate Discussion',
         details: `Status: ${formatSanitizedInterviewStatus(int.overall_status)}. Company: ${int.company_name || int.interview_company_name || ''}`,
         user_name: actor?.display_name || 'System',
         user_role: actor?.role,
@@ -4086,7 +4086,7 @@ export const CandidateDetail: React.FC = () => {
                   href={`#interviews?search=${encodeURIComponent(candidate?.full_name || '')}&from=candidate&candidateId=${candidate?.id}`}
                   className="text-xs font-bold text-accent-blue hover:underline flex items-center gap-1.5"
                 >
-                  <span>{isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support'}</span>
+                  <span>Candidate Discussion</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>

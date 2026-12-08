@@ -46,7 +46,7 @@ const CATEGORY_TABS: { key: SearchCategory; label: string; icon: any }[] = [
   { key: 'all', label: 'All', icon: Sparkles },
   { key: 'candidates', label: 'Candidates', icon: User },
   { key: 'applications', label: 'App Tracker', icon: Briefcase },
-  { key: 'interviews', label: isInterviewProxyTerminologyHidden() ? 'Sessions' : 'Interviews', icon: Video },
+  { key: 'interviews', label: 'Candidate Discussion', icon: Video },
   { key: 'logbooks', label: 'Logbooks', icon: FileText },
   { key: 'followups', label: 'Follow-ups', icon: Clock },
   { key: 'team', label: 'Team', icon: Shield },

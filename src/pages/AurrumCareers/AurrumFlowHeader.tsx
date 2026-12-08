@@ -35,7 +35,7 @@ const getFlowSteps = () => [
   {
     id: 'interviews' as const,
     step: '04',
-    label: isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support',
+    label: 'Candidate Discussion',
     hash: '#aurrum-interviews',
     icon: Video,
   },

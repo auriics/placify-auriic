@@ -247,6 +247,24 @@ export const isInterviewRelatedActivityLog = (action?: string | null, details?: 
   );
 };
 
+/**
+ * Checks whether the "Edit Schedule" / "Set Schedule" link should be hidden
+ * from the Candidate Discussion frontend.
+ * Covered directly by existing HIDE_INTERVIEW_PROXY_TERMINOLOGY and DISABLE_INTERVIEW_PROXY_SUPPORT.
+ */
+export const isEditScheduleLinkHidden = (): boolean => {
+  return isInterviewProxyTerminologyHidden();
+};
+
+/**
+ * Checks whether interview round details (e.g. "Part 1: Technical", "Part 2: Screening")
+ * should be hidden from the Candidate Discussion CRM frontend.
+ * Covered directly by existing HIDE_INTERVIEW_PROXY_TERMINOLOGY and DISABLE_INTERVIEW_PROXY_SUPPORT.
+ */
+export const isInterviewRoundDetailsHidden = (): boolean => {
+  return isInterviewProxyTerminologyHidden();
+};
+
 
 
 

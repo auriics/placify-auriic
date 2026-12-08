@@ -1704,6 +1704,24 @@ var PREVIOUS_STAGES = new Proxy(BASE_PREVIOUS_STAGES, {
   }
 });
 
+// src/lib/requestSource.ts
+var resolveRequestBusinessBrand = (request, candidate) => {
+  const explicit = (request?.crm_brand || request?.request_source || "").toString().trim().toLowerCase();
+  if (explicit === "aurrum" || explicit === "aurrum_careers" || explicit === "aurrum careers") {
+    return "aurrum";
+  }
+  if (explicit === "auriic") {
+    return "auriic";
+  }
+  if (candidate?.crm_brand === "aurrum") {
+    return "aurrum";
+  }
+  return "auriic";
+};
+var getRequestBusinessLabel = (request, candidate) => {
+  return resolveRequestBusinessBrand(request, candidate) === "aurrum" ? "Aurrum Careers Request" : "Auriic Request";
+};
+
 // src/lib/searchUtils.ts
 function normalizePhoneDigits(phone) {
   if (!phone) return "";
@@ -1879,7 +1897,7 @@ function performGlobalSearch({
         details: `Type: ${interview.interview_type || "Interview"} \u2022 Status: ${formatSanitizedInterviewStatus(interview.overall_status)}`,
         badge: formatSanitizedInterviewStatus(interview.overall_status),
         badgeColor: interview.overall_status === "confirmed" ? "#10B981" : "#8B5CF6",
-        secondaryBadge: !isInterviewProxyTerminologyHidden() && interview.proxy_required ? "Proxy Required" : void 0,
+        secondaryBadge: !isInterviewProxyTerminologyHidden() && interview.proxy_required ? `${getRequestBusinessLabel(interview, cand)} \u2022 Proxy Required` : getRequestBusinessLabel(interview, cand),
         icon: "Video",
         url: isAurrum ? `#aurrum-interviews?search=${encodeURIComponent(candName || compName)}` : `#interviews?search=${encodeURIComponent(candName || compName)}`,
         timestamp: interview.created_at,

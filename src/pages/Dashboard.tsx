@@ -4,6 +4,8 @@ import { useToast } from '../contexts/ToastContext';
 import { subscribeToCollection, subscribeToQuery, markNotificationAsRead, markAllNotificationsAsRead } from '../services/storage';
 import { STAGES } from '../constants';
 import { isCompletedStageDisabled, isOfferStageDisabled, isPaymentsRevenueDisabled, isStageDisabled, isAurrumRestrictedForUser, isInterviewStaffIdentitiesHidden, isInterviewProxyTerminologyHidden, isPipelineInterviewingDisabled } from '../lib/featureFlags';
+import { resolveRequestBusinessBrand, getRequestBusinessLabel } from '../lib/requestSource';
+import { isPratikShahUser } from '../lib/pratikProfileProgress';
 import { TimeZoneClocks } from '../components/TimeZoneClocks';
 import { 
   Users, CheckCircle2, Clock, UserX, ArrowRight, LayoutGrid, Phone, Calendar, 
@@ -22,6 +24,7 @@ import { SMTPConfigModal } from '../components/SMTPConfigModal';
 import { ComplianceOfferApprovalModal } from '../components/ComplianceOfferApprovalModal';
 import { CelebrationBanner } from '../components/CelebrationBanner';
 import { ProxyLeaveBanner } from '../components/ProxyLeaveBanner';
+import { PratikProfileProgressList } from '../components/PratikProfileProgressList';
 import { db, firebaseConfig } from '../firebase';
 import { query, collection, where, limit, doc, getDoc, getCountFromServer } from 'firebase/firestore';
 import * as XLSX from 'xlsx';
@@ -933,6 +936,24 @@ export const Dashboard: React.FC = () => {
         ))}
       </div>
 
+      {/* Exclusive Profile Progress Data List for Pratik Shah */}
+      {isPratikShahUser(user) && (
+        <PratikProfileProgressList
+          user={user}
+          candidates={candidates}
+          allUsers={allUsers}
+          applications={applications}
+          followUps={followUps}
+          resumeRequests={resumeRequests}
+          interviews={interviews}
+          targetRequests={targetRequests}
+          onSelectCandidate={(candidate) => {
+            setSelectedCandidate(candidate);
+            setIsSheetOpen(true);
+          }}
+        />
+      )}
+
       {/* CS Head / Compliance Head: High-Priority Offer Approvals Action Section */}
       {isComplianceHead(user) && pendingOfferApprovals.length > 0 && (
         <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border-2 border-amber-500/30 rounded-2xl sm:rounded-[32px] p-5 sm:p-7 shadow-sm space-y-5">
@@ -1250,7 +1271,7 @@ export const Dashboard: React.FC = () => {
             <div className="space-y-4">
               <h2 className="text-xl font-bold text-text-primary flex items-center gap-2">
                 <Video className="w-5 h-5 text-accent-red" />
-                {isInterviewProxyTerminologyHidden() ? 'Active Sessions' : 'Active Interviews'}
+                Active Candidate Discussion
               </h2>
               <div className="bg-bg-secondary rounded-3xl border border-border-primary overflow-hidden shadow-sm">
                 <div className="divide-y divide-border-primary">
@@ -1269,7 +1290,22 @@ export const Dashboard: React.FC = () => {
                           <Video className="w-5 h-5" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold text-text-primary truncate">{candidate?.full_name || 'Candidate'}</p>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-sm font-bold text-text-primary truncate">{candidate?.full_name || 'Candidate'}</p>
+                            {(() => {
+                              const businessBrand = resolveRequestBusinessBrand(int, candidate);
+                              return (
+                                <span className={cn(
+                                  "px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border shrink-0",
+                                  businessBrand === 'aurrum'
+                                    ? "bg-amber-500/10 text-amber-500 border-amber-500/25"
+                                    : "bg-accent-blue/10 text-accent-blue border-accent-blue/25"
+                                )}>
+                                  {getRequestBusinessLabel(int, candidate)}
+                                </span>
+                              );
+                            })()}
+                          </div>
                           <div className="flex items-center gap-2">
                             <span className="text-[10px] font-mono text-text-muted">{candidate?.id}</span>
                             <span className="text-[10px] text-text-muted">•</span>
@@ -1283,7 +1319,7 @@ export const Dashboard: React.FC = () => {
                 </div>
                 <div className="p-3 bg-bg-tertiary/50 border-t border-border-primary">
                   <a href="#interviews" className="text-[10px] font-bold text-accent-blue hover:underline flex items-center justify-center gap-1 uppercase tracking-wider">
-                    {isInterviewProxyTerminologyHidden() ? 'View All Sessions' : 'View All Interviews'} <ArrowRight className="w-3 h-3" />
+                    View Candidate Discussion <ArrowRight className="w-3 h-3" />
                   </a>
                 </div>
               </div>

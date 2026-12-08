@@ -84,7 +84,7 @@ const ROLES: {
     icon: ShieldCheck,
     color: 'text-accent-teal',
     description: isInterviewProxyTerminologyHidden() ? 'Compliance & QC leadership across Auriic CRM.' : 'Compliance & QC leadership across Auriic CRM and Interview Support.',
-    sidebarModules: ['Dashboard', 'Pipeline', 'Candidates', 'Target Compliance', isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support'],
+    sidebarModules: ['Dashboard', 'Pipeline', 'Candidates', 'Target Compliance', 'Candidate Discussion'],
   },
   {
     value: 'jpc_compliance_person',
@@ -92,7 +92,7 @@ const ROLES: {
     icon: UserCheck,
     color: 'text-accent-teal',
     description: 'Compliance specialist managing candidate QC, applications, and targets.',
-    sidebarModules: ['Dashboard', 'Candidates', 'App Tracker', 'Target Compliance', isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support'],
+    sidebarModules: ['Dashboard', 'Candidates', 'App Tracker', 'Target Compliance', 'Candidate Discussion'],
   },
   {
     value: 'jpc_resume',
@@ -107,8 +107,8 @@ const ROLES: {
     label: 'Recruiter',
     icon: UserCheck,
     color: 'text-accent-green',
-    description: isInterviewProxyTerminologyHidden() ? 'Marketing recruiter handling job applications, RTRs, and candidate discussions.' : 'Marketing recruiter handling job applications, RTRs, and interview support.',
-    sidebarModules: ['Dashboard', 'Pipeline', 'Candidates', 'App Tracker', 'RTR Log', isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support'],
+    description: isInterviewProxyTerminologyHidden() ? 'Marketing recruiter handling job applications, RTRs, and candidate discussion.' : 'Marketing recruiter handling job applications, RTRs, and Candidate Discussion.',
+    sidebarModules: ['Dashboard', 'Pipeline', 'Candidates', 'App Tracker', 'RTR Log', 'Candidate Discussion'],
   },
   {
     value: 'jpc_marketing',
@@ -116,7 +116,7 @@ const ROLES: {
     icon: Shield,
     color: 'text-accent-gray',
     description: 'Marketing Team Lead managing recruiter clusters and application velocity.',
-    sidebarModules: ['Dashboard', 'Pipeline', 'Candidates', 'App Tracker', isInterviewProxyTerminologyHidden() ? 'Candidate Discussions' : 'Interview Support', 'Team'],
+    sidebarModules: ['Dashboard', 'Pipeline', 'Candidates', 'App Tracker', 'Candidate Discussion', 'Team'],
   },
   {
     value: 'jpc_marketing_support',
@@ -132,7 +132,7 @@ const ROLES: {
     icon: UserCheck,
     color: 'text-accent-blue',
     description: isInterviewProxyTerminologyHidden() ? 'Technical session specialist.' : 'Interview support proxy specialist for technical interview rounds.',
-    sidebarModules: isInterviewProxyTerminologyHidden() ? ['Dashboard', 'Candidate Discussions'] : ['Dashboard', 'Interview Support', 'Proxy Support'],
+    sidebarModules: isInterviewProxyTerminologyHidden() ? ['Dashboard', 'Candidate Discussion'] : ['Dashboard', 'Candidate Discussion', 'Proxy Support'],
   },
   {
     value: 'jpc_candidate',
