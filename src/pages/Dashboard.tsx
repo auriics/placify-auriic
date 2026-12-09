@@ -5,6 +5,7 @@ import { subscribeToCollection, subscribeToQuery, markNotificationAsRead, markAl
 import { STAGES } from '../constants';
 import { isCompletedStageDisabled, isOfferStageDisabled, isPaymentsRevenueDisabled, isStageDisabled, isAurrumRestrictedForUser, isInterviewStaffIdentitiesHidden, isInterviewProxyTerminologyHidden, isPipelineInterviewingDisabled } from '../lib/featureFlags';
 import { resolveRequestBusinessBrand, getRequestBusinessLabel } from '../lib/requestSource';
+import { isInterviewVisibleToRecruiter } from '../lib/recruiterInterviewVisibility';
 import { TimeZoneClocks } from '../components/TimeZoneClocks';
 import { 
   Users, CheckCircle2, Clock, UserX, ArrowRight, LayoutGrid, Phone, Calendar, 
@@ -500,7 +501,13 @@ export const Dashboard: React.FC = () => {
       let filtered = interviews.filter(i => activeStatuses.includes(i.overall_status));
       
       if (user?.role === 'jpc_recruiter') {
-        filtered = filtered.filter(i => i.recruiter_id === user.id);
+        const candidateMap = new Map<string, Candidate>();
+        for (let i = 0; i < candidates.length; i++) {
+          candidateMap.set(String(candidates[i].id), candidates[i]);
+        }
+        filtered = filtered.filter((i) =>
+          isInterviewVisibleToRecruiter(i, user, candidateMap.get(String(i.candidate_id)))
+        );
       } else if (user?.role === 'jpc_cs' || user?.role === 'jpc_compliance_person') {
         filtered = filtered.filter(i => i.cs_id === user.id || !i.cs_id);
       }
@@ -509,7 +516,7 @@ export const Dashboard: React.FC = () => {
     }
     
     return [];
-  }, [interviews, user]);
+  }, [interviews, candidates, user]);
 
   const pendingTargetRequests = useMemo(() => {
     if (user?.role === 'administrator' || user?.role === 'jpc_sysadmin' || user?.role === 'jpc_manager' || user?.role === 'jpc_cs' || user?.role === 'jpc_compliance_person') {

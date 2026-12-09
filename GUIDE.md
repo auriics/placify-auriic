@@ -74,6 +74,8 @@ To ensure strict multi-brand data segregation between **Auriic** and **Aurrum Ca
 | **Resume & RTR Logs (Fulfill Upload)** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | **Target Reduction Request (Approve)** | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Multi-Brand Global Search** | ✅ | ✅ (Shift Scoped) | ✅ (Team Scope) | ✅ (Own Scope) | ✅ | ✅ | ✅ | ✅ | ✅ (Aurrum) |
+| **Profile Progress Data List (`#profile-progress`)** | ✅ | ✅ (CS Shift Scoped)* | ❌ | ❌ | ✅ (Pratik Shah Only)* | ❌ | ❌ | ❌ | ❌ |
+| **Team – Recruiter-Wise Profile Distribution (`#team`)** | ✅ | ✅ (CS Edit / Comp View)* | ✅ (Own Cluster)* | ❌ | ❌ | ❌ | ❌ | ✅ (View-Only)* | ❌ |
 | **Aurrum Careers Dedicated Workspace** | ✅* | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 
 *\*Matrix Footnotes & Guardrails:*
@@ -88,6 +90,8 @@ To ensure strict multi-brand data segregation between **Auriic** and **Aurrum Ca
 5. **Proxy Leave Privacy Scoping (`shouldHideProxyLeaveFromRole`)**: Real-time proxy leave status alerts and banners are hidden from Lead Generation, Sales, and Candidate roles to maintain operational privacy while remaining visible to Recruiters, Coordinators, and Management.
 6. **Candidate Agreement Upload**: Uploading new or updated candidate agreements is strictly blocked across both client and server when `DISABLE_PAYMENTS_REVENUE=true`.
 7. **Raj Lal Aurrum Restriction**: When `DISABLE_AURRUM_CAREERS_FOR_RAJ=true`, `raj.lal@auriic.co` is blocked from all Aurrum records across directory, search, detail pages, and deletion actions.
+8. **Profile Progress Data List (`canViewProfileProgressList`)**: Accessible strictly via the dedicated `#profile-progress` sidebar route to higher-authority roles (`administrator`, `jpc_sysadmin`, `jpc_manager`, `jpc_cs` with Day/Night shift gating) and active **Pratik Shah** (`jpc_sales`). Other sales reps and lower-level roles cannot see the menu or access its records, and displayed data is scoped exclusively to Pratik Shah's assigned profiles.
+9. **Team – Recruiter-Wise Profile Distribution (`canViewTeamProfileDistribution` / `canReassignTeamProfiles`)**: Team Leaders (`jpc_marketing`), Specialist Team members (`isProxyUser`), and higher-authority roles can view recruiter clusters and assigned candidate/profile names. Specialist Team members and Compliance Persons have read-only access, Team Leaders can reassign profiles only within their own cluster, and higher authorities hold full reassignment authority.
 
 ---
 
@@ -303,6 +307,26 @@ To eliminate manual routing delays and distribute leads equitably:
 *   **Automated Dispatch**: A branded HTML welcome email is immediately compiled and transmitted via the dynamic SMTP service (`services/welcomeEmail.ts`) upon candidate creation.
 *   **Credential Delivery**: Provides candidate with portal credentials, direct login link, and onboarding instructions.
 
+### 3.13 Profile Progress Data List (`#profile-progress`)
+*   **Dedicated Sidebar Menu & Route**: Separated from the main `Dashboard.tsx` into its own lazy-loaded page (`ProfileProgressPage.tsx`, `PratikProfileProgressList.tsx`, `pratikProfileProgress.ts`) accessible via `#profile-progress`.
+*   **Strict Role & Data Scoping**:
+    *   Visibility is controlled via `canViewProfileProgressList(user)`, allowing strictly higher-authority roles (`administrator`, `jpc_sysadmin`, `jpc_manager`, `jpc_cs`) and active **Pratik Shah** (`jpc_sales`). All other sales reps, recruiters, lower-level roles, deleted accounts, and Aurrum-only roles are blocked at both Sidebar navigation and `App.tsx` route levels.
+    *   Records are strictly scoped to Pratik Shah's active non-Aurrum assigned profiles (`isProfileAssignedToPratikShah` combined with `canUserAccessCandidate` shift gating for `jpc_cs`), rendering Pratik Shah's team member header summary and calculating all KPI totals, application counts, follow-ups, resume requests, discussions, and 10 onboarding milestones exclusively from his assigned profiles.
+*   **Date-Based Filtering & High-Volume Virtualization**:
+    *   Includes **All Time**, **Daily**, **Weekly**, **Monthly**, **Yearly**, and **Custom Range** presets alongside a calendar date picker, `‹`/`›` period navigation, and on-demand bounded historical `jpc_applications` Firestore queries when ranges predate the current month.
+    *   Employs `react-window` desktop row virtualization, 100-item mobile Load More pagination, debounced search (`useDebounce`), stage/progress/shift/sort filters, Candidate Quick View integration, and a full Progress Details modal showing the complete Assigned Team roster.
+
+### 3.14 Team Section – Recruiter-Wise Profile Distribution (`#team`)
+*   **Cluster Breakdown (`MarketingProfileDashboard.tsx`, `teamProfileDistribution.ts`)**: Organizes active recruiters under their respective Team Leader clusters inside **Team → Marketing Load Distribution**, displaying each recruiter's name, assigned profile count, and the full list of candidate/profile names currently handled by that recruiter from live CRM assignment records.
+*   **Terminology & Access Alignment**: Uses the platform's updated **Specialist Team** terminology (`isProxyUser`) and enforces cluster isolation via `canViewTeamProfileDistribution` (Higher Authorities, Compliance Person, Team Leaders, Specialist Team) and `canReassignTeamProfiles` (Higher Authorities globally, Team Leaders within their own cluster only; Specialist Team and Compliance Persons view-only).
+
+### 3.15 Multi-Brand Business Source Attribution (`requestSource.ts`)
+*   **Originating Brand Resolution**: `resolveRequestBusinessBrand` and `getRequestBusinessLabel` accurately classify and display whether each Candidate Discussion / Interview record originated from **Auriic** or **Aurrum Careers**, preserving operational attribution across unified oversight views.
+
+### 3.16 Login Screen Light & Dark Theme Contrast Architecture (`LoginPage.tsx`)
+*   **Explicit Theme-Keyed Styling**: Drives all login card surfaces, borders, headings, labels, input backgrounds, placeholders, focus states, checkbox states, error banners, native `colorScheme`, and footer contrast directly from `theme === 'dark'` via `useTheme()` instead of relying on OS-level media queries.
+*   **Interactive Theme Switcher**: Includes a top-right Light/Dark toggle button directly on the login screen (`LoginPage.tsx` only, leaving global `index.css` and all other CRM pages untouched) so users can verify and operate clearly in both light and dark modes.
+
 ---
 
 ## 4. Automated Schedules & Cron Infrastructure
@@ -344,6 +368,9 @@ HIDE_INTERVIEW_PROXY_TERMINOLOGY=false
 HIDE_INTERVIEW_SUPPORT_STAFF_IDENTITIES=false
 HIDE_INTERVIEW_SUPPORT_CONTACT_DETAILS=false
 ENABLE_SIMPLIFIED_INTERVIEW_DETAILS=false
+DISABLE_PIPELINE_INTERVIEWING=false
+HIDE_INTERVIEW_FROM_PIPELINE=false
+HIDE_INTERVIEW_ACTIVITY_LOGS=false
 ```
 
 ### 5.2 Flag Definitions & Platform Impact
@@ -358,10 +385,12 @@ ENABLE_SIMPLIFIED_INTERVIEW_DETAILS=false
 | `DISABLE_INTERVIEW_PROXY_SUPPORT` | `false` | • **Master Switch**: Overrides all subordinate proxy hiding flags to `true`.<br>• Completely hides all interview proxy features, menus, allocation workflows, and terminology across both Auriic and Aurrum applications.<br>• Preserves 100% of background scheduling, database structures, and Google Calendar sync integrity. | Restores the entire original Interview Proxy Support system across both applications. |
 | `DISABLE_PROXY_CENTRAL_AURIIC` | `false` | • **Navigation**: Hides "Proxy Support" (`#interviews-proxy`) from the main CRM sidebar and dashboard shortcuts.<br>• **Route Interception**: Direct URL navigation to `#interviews-proxy` automatically redirects to `#interviews`.<br>• **Leave Alert Banners**: Hides proxy leave banner (Banner 2) while keeping company office closure announcements (Banner 1) active. | Restores "Proxy Support" menu, Proxy Central dashboard, and proxy leave banners in Auriic CRM. |
 | `DISABLE_PROXY_CENTRAL_AURRUM_CAREERS` | `false` | • **Aurrum Workspace**: Hides "Proxy Schedule" and "Proxy Team" tabs from Aurrum Interview Support (`#aurrum-interviews`).<br>• **Route Fallback**: Intercepts active tab requests and safely resets to the `'today'` tab.<br>• **KPI Cards**: Hides the "Active Proxies" KPI stat card and proxy filter dropdown. | Restores Aurrum Careers Proxy Schedule timeline, Proxy Team roster, and active proxy KPI counters. |
-| `HIDE_INTERVIEW_PROXY_TERMINOLOGY` | `false` | • **Terminology Sanitization**: Re-labels all UI headers and menus ("Proxy Support" → "Candidate Interviews", "Proxy Team" user badge → "Technical Specialist", "Save & Show to Proxy" → "Save & Set for Interview", "Direct Interview Support Booking Link" → "Direct Candidate Interview Booking Link", "Automatic Proxy Assignment" → "Automatic Schedule Assignment").<br>• **Status Sanitization**: Automatically translates operational statuses (`proxy_assigned` → "Scheduled", `proxy_cancelled` → "Cancelled", `unassigned` → "Pending Schedule"). | Restores all original technical proxy terminology and raw database status labels. |
+| `HIDE_INTERVIEW_PROXY_TERMINOLOGY` | `false` | • **Terminology Sanitization**: Re-labels UI headers, menus, and badges (`Interview Support` → `Candidate Discussion`, `Proxy` → `Specialist` / `Specialist Team`, `Round` → `Session`, `Discussion` / `Discussions`, `Save & Show to Proxy` → `Save & Set for Interview`, `Direct Interview Support Booking Link` → `Direct Candidate Discussion Booking Link`).<br>• **Status Sanitization**: Automatically translates operational statuses (`proxy_assigned` → `Scheduled`, `candidate_slot_selected` → `Slot Selected`, `interviewing` → `Client Session`).<br>• **Schedule & Round Details Guard**: Hides self-service booking link banners/tabs/buttons, action buttons (`Reassign Proxy`, `Trigger Reschedule` via `isInterviewActionButtonsHidden`), `Edit Schedule` / `Set Schedule` links (`isEditScheduleLinkHidden`), interview round details (`isInterviewRoundDetailsHidden`), and interview/proxy activity logs (`isInterviewActivityLogHidden`). | Restores all original technical proxy terminology, round details, schedule edit controls, activity log entries, and raw database status labels. |
 | `HIDE_INTERVIEW_SUPPORT_STAFF_IDENTITIES` | `false` | • **Internal Staff Privacy**: Hides proxy specialist names, recruiter badges, and CS liaison cards across Interview Support cards, interview details modals, Candidate Detail round roadmap, interview completion modals, compliance approval modals, and celebration banners.<br>• **Allocation Controls**: Hides proxy assignment/reassignment dropdowns and proxy recommendation cards in request forms. | Restores proxy specialist, recruiter, and support liaison name tags and allocation controls. |
 | `HIDE_INTERVIEW_SUPPORT_CONTACT_DETAILS` | `false` | • **Direct Messaging Hiding**: Removes all WhatsApp direct action buttons, links, and quick-launch icons from interview cards and details modals.<br>• **Candidate PII Guard**: Conceals candidate personal phone numbers and email addresses inside interview modal views. | Restores recruiter WhatsApp messaging buttons and full candidate phone/email visibility in interview modals. |
 | `ENABLE_SIMPLIFIED_INTERVIEW_DETAILS` | `false` | • **Recruiter View Focus**: Streamlines the candidate interview view strictly to essential recruitment data: Candidate Name, Position, Interview Round, Date, Time, Timezone, Status, and Meeting Link.<br>• Completely removes internal operational notes, allocation conflicts, and false availability popup blocks. | Restores comprehensive multi-layer operational allocation and proxy diagnostic views. |
+| `DISABLE_PIPELINE_INTERVIEWING` / `HIDE_INTERVIEW_FROM_PIPELINE` | `false` | • **Pipeline Kanban**: Hides the `Interviewing` stage column from the Pipeline board (also automatically enabled when `DISABLE_INTERVIEW_PROXY_SUPPORT=true`). | Restores the `Interviewing` column on the Pipeline Kanban board. |
+| `HIDE_INTERVIEW_ACTIVITY_LOGS` | `false` | • **Candidate Activity Logs**: Filters out interview, proxy, round, booking, mock, and auto-CS assignment activity logs (`isInterviewRelatedActivityLog`) across candidate dossiers (also active automatically when `HIDE_INTERVIEW_PROXY_TERMINOLOGY=true`). | Restores full interview and proxy audit log entries in Candidate Activity Logs. |
 
 ### 5.3 Technical Architecture & Data Safety Guarantees
 
@@ -455,4 +484,4 @@ Two automated, idempotent scripts orchestrate platform backup and restoration:
 
 ---
 
-*Last Updated: November 27, 2026*
+*Last Updated: December 9, 2026*

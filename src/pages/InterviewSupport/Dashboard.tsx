@@ -16,6 +16,12 @@ import {
   isInterviewRoundDetailsHidden
 } from '../../lib/featureFlags';
 import { resolveRequestBusinessBrand, getRequestBusinessLabel } from '../../lib/requestSource';
+import {
+  extractRoundEasternDate,
+  isInterviewVisibleToRecruiter,
+  isRoundTodayEastern,
+  isRoundUpcomingEastern,
+} from '../../lib/recruiterInterviewVisibility';
 import { isAurrumRole } from '../../types';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -239,7 +245,13 @@ export const InterviewSupportDashboard: React.FC = () => {
       });
     }
     if (user.role === 'jpc_recruiter') {
-      return baseRequests.filter(req => String(req.recruiter_id) === String(user.id) || String(req.created_by) === String(user.id));
+      const candidateMap = new Map<string, Candidate>();
+      for (let i = 0; i < candidates.length; i++) {
+        candidateMap.set(String(candidates[i].id), candidates[i]);
+      }
+      return baseRequests.filter((req) =>
+        isInterviewVisibleToRecruiter(req, user, candidateMap.get(String(req.candidate_id)))
+      );
     }
     return [];
   }, [requests, rounds, user, candidates, aurrumCandidates, team]);
@@ -253,19 +265,21 @@ export const InterviewSupportDashboard: React.FC = () => {
   }, [rounds, visibleRequests, user]);
 
   const filteredData = useMemo(() => {
-    const searchLower = searchTerm.toLowerCase();
+    const searchLower = searchTerm.trim().toLowerCase();
     
-    let base = visibleRequests.filter(req => {
-      const candidate = candidates.find(c => c.id === req.candidate_id) || aurrumCandidates.find(c => c.id === req.candidate_id);
-      return (
-        candidate?.full_name.toLowerCase().includes(searchLower) ||
-        req.company_name.toLowerCase().includes(searchLower) ||
-        req.job_title.toLowerCase().includes(searchLower)
-      );
-    });
+    let base = !searchLower
+      ? visibleRequests
+      : visibleRequests.filter(req => {
+          const candidate = candidates.find(c => c.id === req.candidate_id) || aurrumCandidates.find(c => c.id === req.candidate_id);
+          return (
+            (candidate?.full_name || '').toLowerCase().includes(searchLower) ||
+            (req.interview_company_name || '').toLowerCase().includes(searchLower) ||
+            (req.company_name || '').toLowerCase().includes(searchLower) ||
+            (req.job_title || '').toLowerCase().includes(searchLower)
+          );
+        });
 
     const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
 
     let filtered = base.filter(req => {
       const reqRounds = visibleRounds.filter(r => r.request_id === req.id);
@@ -273,13 +287,10 @@ export const InterviewSupportDashboard: React.FC = () => {
       let matches = false;
       switch (activeTab) {
         case 'today':
-            matches = reqRounds.some(r => (r.booked_slot_time || r.interview_date || '').startsWith(todayStr));
+            matches = reqRounds.some(r => isRoundTodayEastern(r, now));
             break;
         case 'upcoming':
-            matches = reqRounds.some(r => {
-              const d = r.booked_slot_time || r.interview_date;
-              return d && new Date(d) > now;
-            });
+            matches = reqRounds.some(r => isRoundUpcomingEastern(r, now));
             break;
         case 'pending_bookings':
             matches = req.overall_status === 'pending_request' || req.overall_status === 'booking_link_generated';
@@ -320,7 +331,7 @@ export const InterviewSupportDashboard: React.FC = () => {
     if (filterDate) {
       filtered = filtered.filter(req => {
         const reqRounds = visibleRounds.filter(r => r.request_id === req.id);
-        return reqRounds.some(r => (r.booked_slot_time || r.interview_date || '')?.startsWith(filterDate));
+        return reqRounds.some(r => extractRoundEasternDate(r) === filterDate);
       });
     }
 
@@ -331,12 +342,9 @@ export const InterviewSupportDashboard: React.FC = () => {
         
         let targetRounds = reqRounds;
         if (activeTab === 'today') {
-          targetRounds = reqRounds.filter(r => (r.booked_slot_time || r.interview_date || '').startsWith(todayStr));
+          targetRounds = reqRounds.filter(r => isRoundTodayEastern(r, now));
         } else if (activeTab === 'upcoming') {
-          targetRounds = reqRounds.filter(r => {
-             const d = r.booked_slot_time || r.interview_date;
-             return d && new Date(d) > now;
-          });
+          targetRounds = reqRounds.filter(r => isRoundUpcomingEastern(r, now));
         }
 
         if (targetRounds.length === 0) targetRounds = reqRounds;
@@ -363,9 +371,9 @@ export const InterviewSupportDashboard: React.FC = () => {
   }, [visibleRequests, visibleRounds, candidates, searchTerm, activeTab, sortDirection, filterDate, selectedProxyId]);
 
   const stats = useMemo(() => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const now = new Date();
     return {
-      today: visibleRounds.filter(r => r.interview_date?.startsWith(todayStr)).length,
+      today: visibleRounds.filter(r => isRoundTodayEastern(r, now)).length,
       pending: visibleRequests.filter(req => req.overall_status === 'pending_request').length,
       live: visibleRequests.filter(req => req.overall_status === 'live').length,
       booked: visibleRequests.filter(req => req.overall_status === 'confirmed').length,
