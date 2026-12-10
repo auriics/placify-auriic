@@ -631,19 +631,29 @@ export function canReassignTeamProfiles(
 /**
  * Checks whether a user can access the Profile Progress Data List sidebar menu and page.
  * Allowed strictly for higher-authority roles (Administrator, SysAdmin, Manager, CS Head)
- * and active Pratik Shah (whose assigned profiles this view reports).
+ * and active Pratik Shah (whose assigned profiles this view reports), excluding Raj Lal specifically.
  * All other lower-level roles and Aurrum-only accounts are strictly denied.
  */
 export function canViewProfileProgressList(user: User | null | undefined): boolean {
   if (!user || Boolean(user.deleted_at) || isAurrumRole(user.role)) return false;
 
-  if (['administrator', 'jpc_sysadmin', 'jpc_manager', 'jpc_cs'].includes(user.role)) {
-    return true;
-  }
-
   const userId = String(user.id ?? '').trim();
   const email = (user.email || '').trim().toLowerCase();
   const username = (user.username || '').trim().toLowerCase();
+
+  // Account-specific exclusion for Raj Lal (raj.lal@auriic.co)
+  if (
+    userId === '4kCuf125tBPEb3HYqTLfK8tnDHv2' ||
+    email === 'raj.lal@auriic.co' ||
+    username === 'raj.lal@auriic.co' ||
+    username === 'raj.lal'
+  ) {
+    return false;
+  }
+
+  if (['administrator', 'jpc_sysadmin', 'jpc_manager', 'jpc_cs'].includes(user.role)) {
+    return true;
+  }
 
   return (
     userId === 'TT5LnBooArQdm58r7TNledXSyf42' ||

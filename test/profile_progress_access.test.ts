@@ -150,6 +150,20 @@ test('canViewProfileProgressList denies other lower-level roles, Aurrum roles, d
     false
   );
 
+  // Explicitly verify Raj Lal admin account is excluded
+  assert.equal(
+    canViewProfileProgressList(
+      makeUser({
+        id: '4kCuf125tBPEb3HYqTLfK8tnDHv2',
+        username: 'raj.lal@auriic.co',
+        email: 'raj.lal@auriic.co',
+        display_name: 'Raj Lal',
+        role: 'administrator',
+      })
+    ),
+    false
+  );
+
   // Deleted higher-authority user is denied
   assert.equal(
     canViewProfileProgressList(
@@ -262,7 +276,27 @@ test('buildHigherAuthorityProfileProgressRecords enforces authorization, restric
   const interviews: InterviewSupportRequest[] = [];
   const targetRequests: TargetReductionRequest[] = [];
 
-  // Other lower-level roles (e.g. another sales rep or recruiter) must get empty array
+  // Other lower-level roles (e.g. another sales rep or recruiter) and Raj Lal must get empty array
+  const rajAdmin = makeUser({
+    id: '4kCuf125tBPEb3HYqTLfK8tnDHv2',
+    username: 'raj.lal@auriic.co',
+    email: 'raj.lal@auriic.co',
+    display_name: 'Raj Lal',
+    role: 'administrator',
+  });
+  assert.deepEqual(
+    buildHigherAuthorityProfileProgressRecords({
+      user: rajAdmin,
+      candidates,
+      allUsers,
+      applications,
+      followUps,
+      resumeRequests,
+      interviews,
+      targetRequests,
+    }),
+    []
+  );
   assert.deepEqual(
     buildHigherAuthorityProfileProgressRecords({
       user: salesRepB,

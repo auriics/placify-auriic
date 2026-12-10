@@ -213,7 +213,7 @@ export const HOLIDAY_THEMES: Record<HolidayOccasion, HolidayTheme> = {
     cellBorderHover: 'hover:border-emerald-500/70',
     iconBg: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40',
     iconColor: '#34D399',
-    defaultGreeting: 'Special working day active: office operations, candidate interviews, and booking schedules are fully operational.',
+    defaultGreeting: 'Special working day active: office operations are fully operational.',
     ambientGlow: 'shadow-[0_0_24px_rgba(16,185,129,0.22)]'
   },
   company: {
@@ -230,7 +230,7 @@ export const HOLIDAY_THEMES: Record<HolidayOccasion, HolidayTheme> = {
     cellBorderHover: 'hover:border-accent-blue/60',
     iconBg: 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30',
     iconColor: '#818CF8',
-    defaultGreeting: 'Office closed for scheduled holiday / maintenance. Interview bookings are temporarily blocked.',
+    defaultGreeting: 'Office closed for scheduled holiday / maintenance.',
     ambientGlow: 'shadow-[0_0_24px_rgba(99,102,241,0.18)]'
   }
 };

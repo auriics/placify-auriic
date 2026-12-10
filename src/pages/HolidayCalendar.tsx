@@ -1113,12 +1113,12 @@ export const HolidayCalendar: React.FC = () => {
                         {isOpenOverride ? (
                           <>
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                            <span>Office Open • Bookings Available</span>
+                            <span>Office Open</span>
                           </>
                         ) : (
                           <>
                             <AlertCircle className="w-3.5 h-3.5 text-rose-300 shrink-0" />
-                            <span>Office Closed • Bookings Blocked</span>
+                            <span>Office Closed</span>
                           </>
                         )}
                       </div>
@@ -1195,32 +1195,6 @@ export const HolidayCalendar: React.FC = () => {
                           {currentClosure?.start_time && currentClosure?.end_time
                             ? `${currentClosure.start_time} — ${currentClosure.end_time} EST`
                             : 'Full Day Observance'
-                          }
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Booking Restriction Notice */}
-                    <div className={cn(
-                      "p-3.5 rounded-2xl border text-xs flex items-center gap-3",
-                      isOpenOverride 
-                        ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                        : "bg-amber-500/10 border-amber-500/30 text-amber-300"
-                    )}>
-                      <div className={cn(
-                        "w-8 h-8 rounded-xl flex items-center justify-center shrink-0",
-                        isOpenOverride ? "bg-emerald-500/20 text-emerald-400" : "bg-amber-500/20 text-amber-400"
-                      )}>
-                        {isOpenOverride ? <CheckCircle2 className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
-                      </div>
-                      <div className="space-y-0.5">
-                        <p className="font-black text-[11px] uppercase tracking-wide">
-                          {isOpenOverride ? "Booking System Operational" : "Interview Booking Restricted"}
-                        </p>
-                        <p className="text-[11px] font-normal opacity-85">
-                          {isOpenOverride 
-                            ? "Candidates can be scheduled and booked for interviews on this date."
-                            : "Public interview bookings and proxy assignments are blocked for this calendar date."
                           }
                         </p>
                       </div>
