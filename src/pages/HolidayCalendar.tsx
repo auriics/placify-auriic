@@ -698,11 +698,8 @@ export const HolidayCalendar: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-xs sm:text-sm font-black text-amber-500 uppercase tracking-wider">
-                  Upcoming Office Closures (Booking Restrictions Active)
+                  Upcoming Office Closures
                 </h3>
-                <p className="text-[11px] font-bold text-text-muted mt-0.5">
-                  Interview bookings are automatically blocked for these dates.
-                </p>
               </div>
             </div>
             <span className="px-2.5 py-1 bg-amber-500/20 text-amber-400 rounded-lg text-[10px] font-black uppercase tracking-wider">

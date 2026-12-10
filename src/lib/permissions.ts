@@ -631,15 +631,28 @@ export function canReassignTeamProfiles(
 /**
  * Checks whether a user can access the Profile Progress Data List sidebar menu and page.
  * Allowed strictly for higher-authority roles (Administrator, SysAdmin, Manager, CS Head)
- * and active Pratik Shah (whose assigned profiles this view reports), excluding Raj Lal specifically.
- * All other lower-level roles and Aurrum-only accounts are strictly denied.
+ * and active Pratik Shah (whose assigned profiles this view reports), excluding Raj Lal specifically
+ * and all Aurrum Careers team members (roles, crm_brand: 'aurrum', and @aurrumcareers.com accounts).
+ * All other lower-level roles are strictly denied.
  */
 export function canViewProfileProgressList(user: User | null | undefined): boolean {
   if (!user || Boolean(user.deleted_at) || isAurrumRole(user.role)) return false;
 
   const userId = String(user.id ?? '').trim();
+  const role = String(user.role ?? '').trim().toLowerCase();
+  const crmBrand = String(user.crm_brand ?? '').trim().toLowerCase();
   const email = (user.email || '').trim().toLowerCase();
   const username = (user.username || '').trim().toLowerCase();
+
+  // Strictly block all Aurrum Careers team members (by role prefix, CRM brand, or domain)
+  if (
+    role.startsWith('aurrum_') ||
+    crmBrand === 'aurrum' ||
+    email.endsWith('@aurrumcareers.com') ||
+    username.endsWith('@aurrumcareers.com')
+  ) {
+    return false;
+  }
 
   // Account-specific exclusion for Raj Lal (raj.lal@auriic.co)
   if (

@@ -125,6 +125,7 @@ test('canViewProfileProgressList denies other lower-level roles, Aurrum roles, d
     'jpc_candidate',
     'aurrum_admin',
     'aurrum_sales',
+    'aurrum_team',
   ];
 
   for (const role of deniedRoles) {
@@ -158,6 +159,67 @@ test('canViewProfileProgressList denies other lower-level roles, Aurrum roles, d
         username: 'raj.lal@auriic.co',
         email: 'raj.lal@auriic.co',
         display_name: 'Raj Lal',
+        role: 'administrator',
+      })
+    ),
+    false
+  );
+
+  // Explicitly verify Aurrum Careers accounts (roles, crm_brand: 'aurrum', @aurrumcareers.com) are denied
+  assert.equal(
+    canViewProfileProgressList(
+      makeUser({
+        id: 'HlOK8BkMFZgrPQbNOzkMjDvuhIQ2',
+        username: 'rabiya.deraiya@aurrumcareers.com',
+        email: 'rabiya.deraiya@aurrumcareers.com',
+        display_name: 'Rabiya Deraiya',
+        role: 'aurrum_admin',
+      })
+    ),
+    false
+  );
+  assert.equal(
+    canViewProfileProgressList(
+      makeUser({
+        id: 'LXMoDlLHQOP66vVlPOXICEIll5z2',
+        username: 'param.varma@aurrumcareers.com',
+        email: 'param.varma@aurrumcareers.com',
+        display_name: 'Param Verma',
+        role: 'aurrum_admin',
+      })
+    ),
+    false
+  );
+  assert.equal(
+    canViewProfileProgressList(
+      makeUser({
+        id: 'aurrum-brand-admin',
+        username: 'aurrum.manager',
+        email: 'manager@auriic.co',
+        role: 'administrator',
+        crm_brand: 'aurrum',
+      })
+    ),
+    false
+  );
+  assert.equal(
+    canViewProfileProgressList(
+      makeUser({
+        id: 'aurrum-brand-mgr',
+        username: 'aurrum.mgr',
+        email: 'mgr@auriic.co',
+        role: 'jpc_manager',
+        crm_brand: 'aurrum',
+      })
+    ),
+    false
+  );
+  assert.equal(
+    canViewProfileProgressList(
+      makeUser({
+        id: 'aurrum-domain-admin',
+        username: 'member@aurrumcareers.com',
+        email: 'member@aurrumcareers.com',
         role: 'administrator',
       })
     ),
@@ -313,6 +375,47 @@ test('buildHigherAuthorityProfileProgressRecords enforces authorization, restric
   assert.deepEqual(
     buildHigherAuthorityProfileProgressRecords({
       user: recruiterUser,
+      candidates,
+      allUsers,
+      applications,
+      followUps,
+      resumeRequests,
+      interviews,
+      targetRequests,
+    }),
+    []
+  );
+  const aurrumTeamMember = makeUser({
+    id: 'aurrum-team-1',
+    username: 'team@aurrumcareers.com',
+    email: 'team@aurrumcareers.com',
+    display_name: 'Aurrum Team',
+    role: 'aurrum_team',
+  });
+  const aurrumBrandAdmin = makeUser({
+    id: 'aurrum-admin-1',
+    username: 'admin@aurrumcareers.com',
+    email: 'admin@aurrumcareers.com',
+    display_name: 'Aurrum Admin',
+    role: 'administrator',
+    crm_brand: 'aurrum',
+  });
+  assert.deepEqual(
+    buildHigherAuthorityProfileProgressRecords({
+      user: aurrumTeamMember,
+      candidates,
+      allUsers,
+      applications,
+      followUps,
+      resumeRequests,
+      interviews,
+      targetRequests,
+    }),
+    []
+  );
+  assert.deepEqual(
+    buildHigherAuthorityProfileProgressRecords({
+      user: aurrumBrandAdmin,
       candidates,
       allUsers,
       applications,
